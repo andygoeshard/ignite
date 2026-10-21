@@ -115,6 +115,107 @@ import com.andyl.ignite.domain.TrustPolicy
 import com.andyl.ignite.domain.model.Device
 import com.andyl.ignite.presentation.format.formatSize
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.stringResource
+import ignite.shared.generated.resources.Res
+import ignite.shared.generated.resources.accept
+import ignite.shared.generated.resources.add
+import ignite.shared.generated.resources.add_another
+import ignite.shared.generated.resources.cancelling_ellipsis
+import ignite.shared.generated.resources.characters_count
+import ignite.shared.generated.resources.choose_device
+import ignite.shared.generated.resources.choose_one_or_more
+import ignite.shared.generated.resources.clear
+import ignite.shared.generated.resources.clipboard
+import ignite.shared.generated.resources.connect
+import ignite.shared.generated.resources.connect_via_ip
+import ignite.shared.generated.resources.copy
+import ignite.shared.generated.resources.devices
+import ignite.shared.generated.resources.devices_selected
+import ignite.shared.generated.resources.dismiss
+import ignite.shared.generated.resources.drag_files_hint
+import ignite.shared.generated.resources.enter_pin
+import ignite.shared.generated.resources.file
+import ignite.shared.generated.resources.files
+import ignite.shared.generated.resources.files_count_total
+import ignite.shared.generated.resources.folder
+import ignite.shared.generated.resources.from_progress
+import ignite.shared.generated.resources.ip_placeholder
+import ignite.shared.generated.resources.many_interrupted
+import ignite.shared.generated.resources.messages_received
+import ignite.shared.generated.resources.needs_6_digits
+import ignite.shared.generated.resources.no_devices_found
+import ignite.shared.generated.resources.one_interrupted
+import ignite.shared.generated.resources.open_folder
+import ignite.shared.generated.resources.pair_via_qr
+import ignite.shared.generated.resources.paste
+import ignite.shared.generated.resources.pin_6_digits
+import ignite.shared.generated.resources.pin_label
+import ignite.shared.generated.resources.pin_placeholder_dashes
+import ignite.shared.generated.resources.pin_remembered
+import ignite.shared.generated.resources.preparing
+import ignite.shared.generated.resources.preparing_send_to
+import ignite.shared.generated.resources.recently_received
+import ignite.shared.generated.resources.receiver_label
+import ignite.shared.generated.resources.receiving_file
+import ignite.shared.generated.resources.regenerate_pin
+import ignite.shared.generated.resources.reject
+import ignite.shared.generated.resources.remove_file
+import ignite.shared.generated.resources.resend
+import ignite.shared.generated.resources.retry
+import ignite.shared.generated.resources.scan
+import ignite.shared.generated.resources.search_again
+import ignite.shared.generated.resources.searching_devices
+import ignite.shared.generated.resources.select_a_file
+import ignite.shared.generated.resources.send_to_many
+import ignite.shared.generated.resources.send_to_one
+import ignite.shared.generated.resources.sending_to_many
+import ignite.shared.generated.resources.status_cancelling
+import ignite.shared.generated.resources.status_completed
+import ignite.shared.generated.resources.status_cancelled
+import ignite.shared.generated.resources.status_error
+import ignite.shared.generated.resources.status_fan_out
+import ignite.shared.generated.resources.status_preparing
+import ignite.shared.generated.resources.status_ready
+import ignite.shared.generated.resources.status_sending
+import ignite.shared.generated.resources.text_message
+import ignite.shared.generated.resources.total_label
+import ignite.shared.generated.resources.transmission
+import ignite.shared.generated.resources.view_in_history
+import ignite.shared.generated.resources.write_a_message
+import ignite.shared.generated.resources.write_message_label
+import ignite.shared.generated.resources.write_message_placeholder
+import ignite.shared.generated.resources.cancel
+import ignite.shared.generated.resources.deferred_banner_subtitle
+import ignite.shared.generated.resources.deferred_banner_title
+import ignite.shared.generated.resources.failed_to_send
+import ignite.shared.generated.resources.file_counter
+import ignite.shared.generated.resources.file_sent_to
+import ignite.shared.generated.resources.files_sent_to
+import ignite.shared.generated.resources.forget_device
+import ignite.shared.generated.resources.interrupted_detail
+import ignite.shared.generated.resources.not_selected
+import ignite.shared.generated.resources.policy_auto
+import ignite.shared.generated.resources.policy_desc_ask
+import ignite.shared.generated.resources.policy_desc_auto
+import ignite.shared.generated.resources.policy_desc_silent
+import ignite.shared.generated.resources.policy_silent
+import ignite.shared.generated.resources.needs_6_digits
+import ignite.shared.generated.resources.pause_receiving
+import ignite.shared.generated.resources.pin_6_digits
+import ignite.shared.generated.resources.receiving_paused
+import ignite.shared.generated.resources.ready_to_share
+import ignite.shared.generated.resources.resume_receiving
+import ignite.shared.generated.resources.selected
+import ignite.shared.generated.resources.send_cancelled
+import ignite.shared.generated.resources.send_text_to_many
+import ignite.shared.generated.resources.send_text_to_one
+import ignite.shared.generated.resources.sha256_prefix
+import ignite.shared.generated.resources.to_target
+import ignite.shared.generated.resources.visible_as
+import ignite.shared.generated.resources.your_local_ip
+import ignite.shared.generated.resources.sha256_prefix
+import ignite.shared.generated.resources.to_target
+import ignite.shared.generated.resources.file_counter
 import kotlin.math.min
 
 @Composable
@@ -300,7 +401,7 @@ private fun DevicesCard(
     ) {
         // Cabecera: etiqueta + spinner + mi PIN como chip regenerable
         Row(verticalAlignment = Alignment.CenterVertically) {
-            SectionLabel("Dispositivos", Icons.Default.Computer)
+            SectionLabel(stringResource(Res.string.devices), Icons.Default.Computer)
             Spacer(Modifier.width(6.dp))
             if (state.isScanning) {
                 CircularProgressIndicator(modifier = Modifier.size(12.dp), strokeWidth = 1.5.dp)
@@ -316,7 +417,7 @@ private fun DevicesCard(
                     modifier = Modifier.padding(start = 8.dp),
                 ) {
                     Text(
-                        text = "PIN ${state.myPin.ifBlank { "------" }}",
+                        text = stringResource(Res.string.pin_label, state.myPin.ifBlank { stringResource(Res.string.pin_placeholder_dashes) }),
                         style = MaterialTheme.typography.labelMedium,
                         fontFamily = FontFamily.Monospace,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -327,7 +428,7 @@ private fun DevicesCard(
                     ) {
                         Icon(
                             Icons.Default.Refresh,
-                            contentDescription = "Regenerar PIN",
+                            contentDescription = stringResource(Res.string.regenerate_pin),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(14.dp),
                         )
@@ -362,17 +463,17 @@ private fun DevicesCard(
             }
             state.error != null -> CompactMessage(
                 text = state.error,
-                actionText = "Reintentar",
+                actionText = stringResource(Res.string.retry),
                 onAction = { onEvent(HomeEvent.OnRefresh) },
                 isError = true,
             )
             else -> CompactMessage(
                 text = if (state.isScanning) {
-                    "Buscando dispositivos en tu red…"
+                    stringResource(Res.string.searching_devices)
                 } else {
-                    "No se encontró nadie. Abrí Ignite en la otra máquina o conectá por IP."
+                    stringResource(Res.string.no_devices_found)
                 },
-                actionText = if (state.isScanning) null else "Buscar de nuevo",
+                actionText = if (state.isScanning) null else stringResource(Res.string.search_again),
                 onAction = if (state.isScanning) null else ({ onEvent(HomeEvent.OnRefresh) }),
                 isError = false,
             )
@@ -399,7 +500,7 @@ private fun DevicesCard(
             ) {
                 Icon(Icons.Default.QrCode2, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(6.dp))
-                Text("Emparejar por QR", style = MaterialTheme.typography.labelLarge)
+                Text(stringResource(Res.string.pair_via_qr), style = MaterialTheme.typography.labelLarge)
             }
             if (scanQr != null) {
                 Button(
@@ -407,7 +508,7 @@ private fun DevicesCard(
                     enabled = !state.isSendActive,
                     modifier = Modifier.weight(1f),
                 ) {
-                    Text("Escanear", style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(Res.string.scan), style = MaterialTheme.typography.labelLarge)
                 }
             }
         }
@@ -462,8 +563,8 @@ private fun ManualIpRow(
         OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
-            label = { Text("Conectar por IP") },
-            placeholder = { Text("192.168.x.x") },
+            label = { Text(stringResource(Res.string.connect_via_ip)) },
+            placeholder = { Text(stringResource(Res.string.ip_placeholder)) },
             singleLine = true,
             textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
             modifier = Modifier
@@ -479,7 +580,7 @@ private fun ManualIpRow(
                 },
         )
         TextButton(onClick = onConnect, enabled = value.isNotBlank()) {
-            Text("Conectar")
+            Text(stringResource(Res.string.connect))
         }
     }
 }
@@ -506,19 +607,19 @@ private fun TransferCard(
     ) {
         // Cabecera: etiqueta + chip de estado + cancelar cuando corresponde
         Row(verticalAlignment = Alignment.CenterVertically) {
-            SectionLabel("Transmisión", Icons.AutoMirrored.Filled.Send)
+            SectionLabel(stringResource(Res.string.transmission), Icons.AutoMirrored.Filled.Send)
             Spacer(Modifier.width(8.dp))
             StatusChip(
                 text = when (val s = state.sendSession) {
-                    is SendSession.Preparing -> "Preparando"
-                    is SendSession.Sending -> "Enviando"
-                    is SendSession.FanOutSending -> "Fan-out"
-                    is SendSession.Cancelling -> "Cancelando"
+                    is SendSession.Preparing -> stringResource(Res.string.status_preparing)
+                    is SendSession.Sending -> stringResource(Res.string.status_sending)
+                    is SendSession.FanOutSending -> stringResource(Res.string.status_fan_out)
+                    is SendSession.Cancelling -> stringResource(Res.string.status_cancelling)
                     SendSession.Idle -> when {
-                        state.sendOutcome?.success == true -> "Completo"
-                        state.sendOutcome?.cancelled == true -> "Cancelado"
-                        state.sendOutcome != null -> "Error"
-                        else -> "Listo"
+                        state.sendOutcome?.success == true -> stringResource(Res.string.status_completed)
+                        state.sendOutcome?.cancelled == true -> stringResource(Res.string.status_cancelled)
+                        state.sendOutcome != null -> stringResource(Res.string.status_error)
+                        else -> stringResource(Res.string.status_ready)
                     }
                 },
                 color = when {
@@ -535,7 +636,7 @@ private fun TransferCard(
                 state.sendSession is SendSession.Preparing
             ) {
                 TextButton(onClick = { onEvent(HomeEvent.OnCancelSend) }) {
-                    Text("Cancelar")
+                    Text(stringResource(Res.string.cancel))
                 }
             }
         }
@@ -584,19 +685,19 @@ private fun TransferCard(
             // ── Sub-card: mensaje de texto ──
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             TransmitSubCard(
-                title = "Mensaje de texto",
+                title = stringResource(Res.string.text_message),
                 icon = Icons.AutoMirrored.Filled.Message,
             ) {
                 OutlinedTextField(
                     value = state.textInput,
                     onValueChange = { onEvent(HomeEvent.OnTextInputChanged(it)) },
-                    label = { Text("Escribí un mensaje") },
-                    placeholder = { Text("Hola, mirá esto…") },
+                    label = { Text(stringResource(Res.string.write_message_label)) },
+                    placeholder = { Text(stringResource(Res.string.write_message_placeholder)) },
                     maxLines = 4,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Text(
-                    text = "${state.textInput.length} caracteres",
+                    text = stringResource(Res.string.characters_count, state.textInput.length),
                     style = MaterialTheme.typography.labelSmall,
                     fontFamily = FontFamily.Monospace,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -608,11 +709,11 @@ private fun TransferCard(
                 ) {
                     Text(
                         when {
-                            state.selectedDevices.isEmpty() -> "Elegí un dispositivo"
-                            state.textInput.isBlank() -> "Escribí un mensaje"
-                            state.targetPin.length != 6 -> "Ingresá el PIN"
-                            state.selectedDevices.size == 1 -> "Enviar texto a ${state.selectedDevices.first().name}"
-                            else -> "Enviar texto a ${state.selectedDevices.size} dispositivos"
+                            state.selectedDevices.isEmpty() -> stringResource(Res.string.choose_device)
+                            state.textInput.isBlank() -> stringResource(Res.string.write_a_message)
+                            state.targetPin.length != 6 -> stringResource(Res.string.enter_pin)
+                            state.selectedDevices.size == 1 -> stringResource(Res.string.send_text_to_one, state.selectedDevices.first().name)
+                            else -> stringResource(Res.string.send_text_to_many, state.selectedDevices.size)
                         },
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -623,12 +724,12 @@ private fun TransferCard(
             // ── Sub-card: archivos ──
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             TransmitSubCard(
-                title = "Archivos",
+                title = stringResource(Res.string.files),
                 icon = Icons.Default.Folder,
             ) {
                 if (state.pendingFiles.isEmpty()) {
                     Text(
-                        text = "Arrastrá archivos acá o tocá «Agregar»",
+                        text = stringResource(Res.string.drag_files_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -641,7 +742,7 @@ private fun TransferCard(
                         }
                         if (state.pendingFiles.size > 1) {
                             Text(
-                                text = "${state.pendingFiles.size} archivos · ${formatSize(state.pendingFiles.sumOf { it.sizeBytes })} en total",
+                                text = stringResource(Res.string.files_count_total, state.pendingFiles.size, formatSize(state.pendingFiles.sumOf { it.sizeBytes })),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontFamily = FontFamily.Monospace,
                                 color = MaterialTheme.colorScheme.primary,
@@ -658,7 +759,7 @@ private fun TransferCard(
                         ) {
                             Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text(if (state.pendingFiles.isEmpty()) "Agregar" else "Agregar otro")
+                            Text(if (state.pendingFiles.isEmpty()) stringResource(Res.string.add) else stringResource(Res.string.add_another))
                             Spacer(Modifier.width(4.dp))
                             Icon(Icons.Default.ArrowDropDown, contentDescription = null, modifier = Modifier.size(16.dp))
                         }
@@ -667,7 +768,7 @@ private fun TransferCard(
                             onDismissRequest = { showAddMenu = false },
                         ) {
                             DropdownMenuItem(
-                                text = { Text("Archivo") },
+                                text = { Text(stringResource(Res.string.file)) },
                                 leadingIcon = { Icon(Icons.Default.Description, contentDescription = null) },
                                 onClick = {
                                     showAddMenu = false
@@ -675,7 +776,7 @@ private fun TransferCard(
                                 },
                             )
                             DropdownMenuItem(
-                                text = { Text("Carpeta") },
+                                text = { Text(stringResource(Res.string.folder)) },
                                 leadingIcon = { Icon(Icons.Default.Folder, contentDescription = null) },
                                 onClick = {
                                     showAddMenu = false
@@ -691,11 +792,11 @@ private fun TransferCard(
                     ) {
                         Text(
                             when {
-                                state.selectedDevices.isEmpty() -> "Elegí uno o más dispositivos"
-                                state.pendingFiles.isEmpty() -> "Seleccioná un archivo"
-                                state.targetPin.length != 6 -> "Ingresá el PIN"
-                                state.selectedDevices.size == 1 -> "Enviar a ${state.selectedDevices.first().name}"
-                                else -> "Enviar a ${state.selectedDevices.size} dispositivos"
+                                state.selectedDevices.isEmpty() -> stringResource(Res.string.choose_one_or_more)
+                                state.pendingFiles.isEmpty() -> stringResource(Res.string.select_a_file)
+                                state.targetPin.length != 6 -> stringResource(Res.string.enter_pin)
+                                state.selectedDevices.size == 1 -> stringResource(Res.string.send_to_one, state.selectedDevices.first().name)
+                                else -> stringResource(Res.string.send_to_many, state.selectedDevices.size)
                             },
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
@@ -714,7 +815,7 @@ private fun TransferCard(
                     OutlinedTextField(
                         value = state.targetPin,
                         onValueChange = { onEvent(HomeEvent.OnTargetPinChanged(it)) },
-                        placeholder = { Text("PIN 6 dígitos") },
+                        placeholder = { Text(stringResource(Res.string.pin_6_digits)) },
                         isError = state.targetPin.isNotEmpty() && state.targetPin.length != 6,
                         singleLine = true,
                         textStyle = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
@@ -723,25 +824,25 @@ private fun TransferCard(
                     when {
                         state.targetPin.isNotEmpty() && state.targetPin.length != 6 ->
                             Text(
-                                "Necesita 6 dígitos",
+                                stringResource(Res.string.needs_6_digits),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.error,
                             )
                         state.selectedDevices.size == 1 && state.pinRememberedFor == state.selectedDevices.first().name ->
                             Text(
-                                "PIN recordado de ${state.selectedDevices.first().name}",
+                                stringResource(Res.string.pin_remembered, state.selectedDevices.first().name),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary,
                             )
                         state.selectedDevices.size == 1 ->
                             Text(
-                                "Receptor: ${state.selectedDevices.first().name}",
+                                stringResource(Res.string.receiver_label, state.selectedDevices.first().name),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         else ->
                             Text(
-                                "${state.selectedDevices.size} dispositivos elegidos",
+                                stringResource(Res.string.devices_selected, state.selectedDevices.size),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -757,15 +858,15 @@ private fun TransferCard(
 private fun HeroProgress(session: SendSession.Sending, isCancelling: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
         Text(
-            text = session.fileName.ifBlank { "Preparando…" },
+            text = session.fileName.ifBlank { stringResource(Res.string.preparing) },
             style = MaterialTheme.typography.titleMedium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
             text = buildString {
-                append("a ${session.targetName}")
-                if (session.fileCount > 1) append(" · archivo ${session.fileIndex + 1} de ${session.fileCount}")
+                append(stringResource(Res.string.to_target, session.targetName))
+                if (session.fileCount > 1) append(stringResource(Res.string.file_counter, session.fileIndex + 1, session.fileCount))
             },
             style = MaterialTheme.typography.labelMedium,
             fontFamily = FontFamily.Monospace,
@@ -794,7 +895,7 @@ private fun HeroProgress(session: SendSession.Sending, isCancelling: Boolean) {
         if (session.fileCount > 1) {
             NeonProgressBar(progress = session.globalProgress, height = 6.dp)
             Text(
-                text = "Total: ${formatSize(session.globalSentBytes)} de ${formatSize(session.totalBytes)}",
+                text = stringResource(Res.string.total_label, formatSize(session.globalSentBytes), formatSize(session.totalBytes)),
                 style = MaterialTheme.typography.labelSmall,
                 fontFamily = FontFamily.Monospace,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -802,7 +903,7 @@ private fun HeroProgress(session: SendSession.Sending, isCancelling: Boolean) {
         }
         if (isCancelling) {
             Text(
-                "Cancelando…",
+                stringResource(Res.string.cancelling_ellipsis),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.error,
             )
@@ -815,13 +916,13 @@ private fun HeroProgress(session: SendSession.Sending, isCancelling: Boolean) {
 private fun FanOutProgress(session: SendSession.FanOutSending, isCancelling: Boolean = false) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
         Text(
-            text = session.fileName.ifBlank { "Preparando…" },
+            text = session.fileName.ifBlank { stringResource(Res.string.preparing) },
             style = MaterialTheme.typography.titleMedium,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            text = "Enviando a ${session.totalTargets} dispositivos · archivo ${session.fileIndex + 1}/${session.fileCount}",
+            text = stringResource(Res.string.sending_to_many, session.totalTargets, session.fileIndex + 1, session.fileCount),
             style = MaterialTheme.typography.labelMedium,
             fontFamily = FontFamily.Monospace,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -878,7 +979,7 @@ private fun FanOutProgress(session: SendSession.FanOutSending, isCancelling: Boo
         }
         if (isCancelling) {
             Text(
-                "Cancelando…",
+                stringResource(Res.string.cancelling_ellipsis),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.error,
             )
@@ -895,7 +996,7 @@ private fun HeroPreparing(targetName: String) {
     ) {
         CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
         Text(
-            text = "Preparando envío a $targetName…",
+            text = stringResource(Res.string.preparing_send_to, targetName),
             style = MaterialTheme.typography.bodyMedium,
         )
     }
@@ -970,7 +1071,7 @@ private fun QueueRow(file: PendingFile, onClear: () -> Unit) {
         IconButton(onClick = onClear, modifier = Modifier.size(26.dp)) {
             Icon(
                 Icons.Default.Close,
-                contentDescription = "Quitar ${file.name}",
+                contentDescription = stringResource(Res.string.remove_file, file.name),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(14.dp),
             )
@@ -1027,13 +1128,13 @@ private fun ClipboardHistorySection(
         ) {
             Column(modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp, end = 8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    SectionLabel("Clipboard", Icons.Default.ContentPaste)
+                    SectionLabel(stringResource(Res.string.clipboard), Icons.Default.ContentPaste)
                     Spacer(Modifier.weight(1f))
                     TextButton(
                         onClick = { onEvent(HomeEvent.OnClearClipboardHistory) },
                         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                     ) {
-                        Text("Limpiar", style = MaterialTheme.typography.labelSmall)
+                        Text(stringResource(Res.string.clear), style = MaterialTheme.typography.labelSmall)
                     }
                 }
                 Spacer(Modifier.height(4.dp))
@@ -1067,7 +1168,7 @@ private fun ClipboardHistorySection(
                                 onClick = { onEvent(HomeEvent.OnPasteFromClipboardHistory(index)) },
                                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                             ) {
-                                Text("Pegar", style = MaterialTheme.typography.labelSmall)
+                                Text(stringResource(Res.string.paste), style = MaterialTheme.typography.labelSmall)
                             }
                         }
                     }
@@ -1225,7 +1326,7 @@ private fun Header(
             Column(modifier = Modifier.weight(1f)) {
                 if (!receiverActive) {
                     Text(
-                        text = "Recepción pausada — invisible en la red",
+                        text = stringResource(Res.string.receiving_paused),
                         style = MaterialTheme.typography.labelMedium,
                         fontFamily = FontFamily.Monospace,
                         color = MaterialTheme.colorScheme.error,
@@ -1238,7 +1339,7 @@ private fun Header(
                     )
                 } else if (deviceName.isNotBlank()) {
                     Text(
-                        text = "Visible en la red como",
+                        text = stringResource(Res.string.visible_as),
                         style = MaterialTheme.typography.labelMedium,
                         fontFamily = FontFamily.Monospace,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1250,7 +1351,7 @@ private fun Header(
                     )
                 } else {
                     Text(
-                        text = "Listo para compartir",
+                        text = stringResource(Res.string.ready_to_share),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                     )
@@ -1260,7 +1361,7 @@ private fun Header(
             IconButton(onClick = onToggleActive) {
                 Icon(
                     Icons.Default.PowerSettingsNew,
-                    contentDescription = if (receiverActive) "Pausar recepción" else "Reactivar recepción",
+                    contentDescription = if (receiverActive) stringResource(Res.string.pause_receiving) else stringResource(Res.string.resume_receiving),
                     tint = if (receiverActive) MaterialTheme.colorScheme.onSurfaceVariant
                     else MaterialTheme.colorScheme.error,
                 )
@@ -1276,17 +1377,17 @@ private fun Header(
                     )
                     Icon(
                         Icons.Default.Refresh,
-                        contentDescription = "Buscar de nuevo",
+                        contentDescription = stringResource(Res.string.search_again),
                         modifier = Modifier.rotate(angle),
                     )
                 } else {
-                    Icon(Icons.Default.Refresh, contentDescription = "Buscar de nuevo")
+                    Icon(Icons.Default.Refresh, contentDescription = stringResource(Res.string.search_again))
                 }
             }
         }
         if (localIp.isNotBlank()) {
             Text(
-                text = "Tu IP local: $localIp — el otro debe estar en la misma (192.168.x)",
+                text = stringResource(Res.string.your_local_ip, localIp),
                 style = MaterialTheme.typography.labelSmall,
                 // WCAG AA (#Fase 3): texto pequeño en onSurfaceVariant, no terciario
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1331,7 +1432,7 @@ private fun DeviceRow(
         ) {
             Icon(
                 imageVector = if (isSelected) Icons.Default.CheckBox else Icons.Default.CheckBoxOutlineBlank,
-                contentDescription = if (isSelected) "Seleccionado" else "No seleccionado",
+                contentDescription = if (isSelected) stringResource(Res.string.selected) else stringResource(Res.string.not_selected),
                 tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp),
             )
@@ -1376,7 +1477,7 @@ private fun DeviceRow(
                 IconButton(onClick = onForget, modifier = Modifier.size(36.dp)) {
                     Icon(
                         Icons.Default.VisibilityOff,
-                        contentDescription = "Olvidar dispositivo ${device.name}",
+                        contentDescription = stringResource(Res.string.forget_device, device.name),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp),
                     )
@@ -1387,17 +1488,19 @@ private fun DeviceRow(
 }
 
 /** Etiqueta corta del modo de recepción, junto a la IP. */
+@Composable
 private fun policyLabel(policy: TrustPolicy): String = when (policy) {
     TrustPolicy.ASK -> ""
-    TrustPolicy.AUTO -> "auto-aceptar"
-    TrustPolicy.SILENT -> "silencioso"
+    TrustPolicy.AUTO -> stringResource(Res.string.policy_auto)
+    TrustPolicy.SILENT -> stringResource(Res.string.policy_silent)
 }
 
 /** Accesibilidad del candado que rota la política. */
+@Composable
 private fun policyDescription(policy: TrustPolicy): String = when (policy) {
-    TrustPolicy.ASK -> "Te pregunta antes de aceptar. Tocá para auto-aceptar."
-    TrustPolicy.AUTO -> "Auto-acepta sus archivos. Tocá para modo silencioso."
-    TrustPolicy.SILENT -> "Modo silencioso. Tocá para volver a preguntar."
+    TrustPolicy.ASK -> stringResource(Res.string.policy_desc_ask)
+    TrustPolicy.AUTO -> stringResource(Res.string.policy_desc_auto)
+    TrustPolicy.SILENT -> stringResource(Res.string.policy_desc_silent)
 }
 
 @Composable
@@ -1412,7 +1515,7 @@ private fun RecentReceivedCard(
     ) {
         Column(modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp, end = 8.dp)) {
             Text(
-                "Recibidos recientemente",
+                stringResource(Res.string.recently_received),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
             )
@@ -1446,7 +1549,7 @@ private fun RecentReceivedCard(
                         if (file.sha256 != null) {
                             val clipboardManager = androidx.compose.ui.platform.LocalClipboardManager.current
                             Text(
-                                text = "SHA-256: ${file.sha256.take(16)}…",
+                                text = stringResource(Res.string.sha256_prefix, file.sha256.take(16)),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontFamily = FontFamily.Monospace,
                                 color = MaterialTheme.colorScheme.tertiary,
@@ -1459,7 +1562,7 @@ private fun RecentReceivedCard(
                     IconButton(onClick = { onOpenFolder(file) }) {
                         Icon(
                             Icons.Default.Folder,
-                            contentDescription = "Abrir carpeta",
+                            contentDescription = stringResource(Res.string.open_folder),
                             tint = MaterialTheme.colorScheme.primary,
                         )
                     }
@@ -1483,7 +1586,7 @@ private fun ReceivedTextsCard(
     ) {
         Column(modifier = Modifier.padding(start = 16.dp, top = 12.dp, bottom = 4.dp, end = 8.dp)) {
             Text(
-                "Mensajes recibidos",
+                stringResource(Res.string.messages_received),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onTertiaryContainer,
             )
@@ -1528,19 +1631,19 @@ private fun ReceivedTextsCard(
                                 },
                                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                             ) {
-                                Text("Copiar", style = MaterialTheme.typography.labelSmall)
+                                Text(stringResource(Res.string.copy), style = MaterialTheme.typography.labelSmall)
                             }
                             OutlinedButton(
                                 onClick = { onEditResend(msg.text) },
                                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                             ) {
-                                Text("Reenviar", style = MaterialTheme.typography.labelSmall)
+                                Text(stringResource(Res.string.resend), style = MaterialTheme.typography.labelSmall)
                             }
                             TextButton(
                                 onClick = { onDismiss(index) },
                                 contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                             ) {
-                                Text("Descartar", style = MaterialTheme.typography.labelSmall)
+                                Text(stringResource(Res.string.dismiss), style = MaterialTheme.typography.labelSmall)
                             }
                         }
                     }
@@ -1563,7 +1666,7 @@ private fun IncomingCard(incoming: IncomingUi.Receiving) {
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
-                "Recibiendo «${incoming.fileName}»",
+                stringResource(Res.string.receiving_file, incoming.fileName),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
                 maxLines = 1,
@@ -1571,7 +1674,7 @@ private fun IncomingCard(incoming: IncomingUi.Receiving) {
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "De ${incoming.peerName} · ${formatSize(incoming.receivedBytes)} de ${formatSize(incoming.sizeBytes)} · ${(incoming.progress * 100).toInt()}%",
+                text = stringResource(Res.string.from_progress, incoming.peerName, formatSize(incoming.receivedBytes), formatSize(incoming.sizeBytes), (incoming.progress * 100).toInt()),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
             )
@@ -1611,7 +1714,7 @@ private fun DeferredApprovalBanner(
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
             Text(
-                "«${approval.fileName}» de ${approval.peerName} espera tu respuesta",
+                stringResource(Res.string.deferred_banner_title, approval.fileName, approval.peerName),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onTertiaryContainer,
                 maxLines = 1,
@@ -1619,14 +1722,14 @@ private fun DeferredApprovalBanner(
             )
             Spacer(Modifier.height(2.dp))
             Text(
-                "${formatSize(approval.sizeBytes)} · se cancela en ${remainingSecs / 60}:${"%02d".format(remainingSecs % 60)}",
+                stringResource(Res.string.deferred_banner_subtitle, formatSize(approval.sizeBytes), "${remainingSecs / 60}:${"%02d".format(remainingSecs % 60)}"),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onTertiaryContainer,
             )
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = onApprove) { Text("Aceptar") }
-                OutlinedButton(onClick = onReject) { Text("Rechazar") }
+                Button(onClick = onApprove) { Text(stringResource(Res.string.accept)) }
+                OutlinedButton(onClick = onReject) { Text(stringResource(Res.string.reject)) }
             }
         }
     }
@@ -1650,10 +1753,10 @@ private fun SendOutcomeRow(outcome: SendOutcome) {
         Column {
             Text(
                 text = when {
-                    outcome.cancelled -> "Envío cancelado — los archivos siguen en la cola"
-                    outcome.success && outcome.count > 1 -> "${outcome.count} archivos enviados a ${outcome.targetName}"
-                    outcome.success -> "«${outcome.fileName}» enviado a ${outcome.targetName}"
-                    else -> "No se pudo enviar «${outcome.fileName}»"
+                    outcome.cancelled -> stringResource(Res.string.send_cancelled)
+                    outcome.success && outcome.count > 1 -> stringResource(Res.string.files_sent_to, outcome.count, outcome.targetName)
+                    outcome.success -> stringResource(Res.string.file_sent_to, outcome.fileName, outcome.targetName)
+                    else -> stringResource(Res.string.failed_to_send, outcome.fileName)
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 color = if (outcome.success) successColor else MaterialTheme.colorScheme.error,
@@ -1684,9 +1787,9 @@ private fun InterruptedBanner(
         Column(modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp)) {
             Text(
                 text = if (interrupted.size == 1) {
-                    "Una transferencia quedó interrumpida"
+                    stringResource(Res.string.one_interrupted)
                 } else {
-                    "${interrupted.size} transferencias quedaron interrumpidas"
+                    stringResource(Res.string.many_interrupted, interrupted.size)
                 },
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onErrorContainer,
@@ -1696,16 +1799,16 @@ private fun InterruptedBanner(
             val detail = if (interrupted.size == 1) {
                 first
             } else {
-                first.copy(fileName = "${first.fileName} y ${interrupted.size - 1} más")
+                first.copy(fileName = "${first.fileName} +${interrupted.size - 1}")
             }
             Text(
-                text = "«${detail.fileName}» con ${detail.peerName} · ${formatSize(detail.sizeBytes)} · ${formatSize((detail.sizeBytes * detail.progress).toLong())} transferidos",
+                text = stringResource(Res.string.interrupted_detail, detail.fileName, detail.peerName, formatSize(detail.sizeBytes), formatSize((detail.sizeBytes * detail.progress).toLong())),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onErrorContainer,
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = onDismiss) { Text("Descartar") }
-                TextButton(onClick = onOpenHistory) { Text("Ver en historial") }
+                TextButton(onClick = onDismiss) { Text(stringResource(Res.string.dismiss)) }
+                TextButton(onClick = onOpenHistory) { Text(stringResource(Res.string.view_in_history)) }
             }
         }
     }

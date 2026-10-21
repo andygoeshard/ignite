@@ -62,6 +62,39 @@ import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import io.github.vinceglb.filekit.path
 import kotlinx.coroutines.launch
 import org.koin.compose.viewmodel.koinViewModel
+import org.jetbrains.compose.resources.stringResource
+import ignite.shared.generated.resources.Res
+import ignite.shared.generated.resources.accept
+import ignite.shared.generated.resources.accept_always
+import ignite.shared.generated.resources.accept_file_title
+import ignite.shared.generated.resources.cancel
+import ignite.shared.generated.resources.change_folder
+import ignite.shared.generated.resources.choose_how_seen
+import ignite.shared.generated.resources.close
+import ignite.shared.generated.resources.default_folder
+import ignite.shared.generated.resources.device_name_label
+import ignite.shared.generated.resources.device_name_support
+import ignite.shared.generated.resources.disable_clipboard_sync
+import ignite.shared.generated.resources.downloads
+import ignite.shared.generated.resources.done
+import ignite.shared.generated.resources.enable_clipboard_sync
+import ignite.shared.generated.resources.history_cd
+import ignite.shared.generated.resources.if_later
+import ignite.shared.generated.resources.later
+import ignite.shared.generated.resources.later_btn
+import ignite.shared.generated.resources.manual_pin
+import ignite.shared.generated.resources.my_device_cd
+import ignite.shared.generated.resources.my_device_title
+import ignite.shared.generated.resources.nothing_saved
+import ignite.shared.generated.resources.pair_qr_title
+import ignite.shared.generated.resources.preview_of
+import ignite.shared.generated.resources.qr_code_desc
+import ignite.shared.generated.resources.qr_failed
+import ignite.shared.generated.resources.save
+import ignite.shared.generated.resources.scan_this_qr
+import ignite.shared.generated.resources.start
+import ignite.shared.generated.resources.wants_to_enter
+import ignite.shared.generated.resources.welcome_title
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -125,16 +158,16 @@ fun HomeEntry(onNavigateToHistory: () -> Unit) {
                     IconButton(onClick = { vm.onEvent(HomeEvent.OnToggleClipboardSync) }) {
                         Icon(
                             Icons.Default.ContentPaste,
-                            contentDescription = if (state.clipboardSyncEnabled) "Desactivar sync clipboard" else "Activar sync clipboard",
+                            contentDescription = if (state.clipboardSyncEnabled) stringResource(Res.string.disable_clipboard_sync) else stringResource(Res.string.enable_clipboard_sync),
                             tint = if (state.clipboardSyncEnabled) MaterialTheme.colorScheme.primary
                             else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     IconButton(onClick = { vm.onEvent(HomeEvent.OnProfileClick) }) {
-                        Icon(Icons.Default.Person, contentDescription = "Mi dispositivo")
+                        Icon(Icons.Default.Person, contentDescription = stringResource(Res.string.my_device_cd))
                     }
                     IconButton(onClick = onNavigateToHistory) {
-                        Icon(Icons.Default.History, contentDescription = "Historial")
+                        Icon(Icons.Default.History, contentDescription = stringResource(Res.string.history_cd))
                     }
                 },
             )
@@ -202,7 +235,7 @@ private fun IncomingApprovalDialog(
     val haptic = LocalHapticFeedback.current
     AlertDialog(
         onDismissRequest = onDefer,
-        title = { Text("¿Aceptar archivo?", fontWeight = FontWeight.Bold) },
+        title = { Text(stringResource(Res.string.accept_file_title), fontWeight = FontWeight.Bold) },
         text = {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -215,7 +248,7 @@ private fun IncomingApprovalDialog(
                 if (previewBitmap != null) {
                     Image(
                         bitmap = previewBitmap,
-                        contentDescription = "Vista previa de ${approval.fileName}",
+                        contentDescription = stringResource(Res.string.preview_of, approval.fileName),
                         contentScale = ContentScale.Crop,
                         modifier = Modifier
                             .heightIn(max = 180.dp)
@@ -230,14 +263,14 @@ private fun IncomingApprovalDialog(
                         modifier = Modifier.size(44.dp),
                     )
                 }
-                Text("«${approval.fileName}» quiere entrar desde ${approval.peerName}.")
+                Text(stringResource(Res.string.wants_to_enter, approval.fileName, approval.peerName))
                 Text(
-                    "${formatSize(approval.sizeBytes)} · nada se guarda hasta que apruebes.",
+                    stringResource(Res.string.nothing_saved, formatSize(approval.sizeBytes)),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    "Si elegís \"Más tarde\", la conexión queda abierta hasta 2 minutos.",
+                    stringResource(Res.string.if_later),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -249,7 +282,7 @@ private fun IncomingApprovalDialog(
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress) // #31
                     onApprove()
                 },
-            ) { Text("Aceptar") }
+            ) { Text(stringResource(Res.string.accept)) }
         },
         dismissButton = {
             Column(horizontalAlignment = Alignment.End) {
@@ -257,10 +290,10 @@ private fun IncomingApprovalDialog(
                     TextButton(onClick = {
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                         onApproveAlways()
-                    }) { Text("Aceptar siempre de este dispositivo") }
+                    }) { Text(stringResource(Res.string.accept_always)) }
                 }
-                TextButton(onClick = onDefer) { Text("Más tarde") }
-                TextButton(onClick = onReject) { Text("Cancelar") }
+                TextButton(onClick = onDefer) { Text(stringResource(Res.string.later)) }
+                TextButton(onClick = onReject) { Text(stringResource(Res.string.cancel)) }
             }
         },
     )
@@ -275,7 +308,7 @@ private fun PairQrDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Emparejar por QR", fontWeight = FontWeight.Bold) },
+        title = { Text(stringResource(Res.string.pair_qr_title), fontWeight = FontWeight.Bold) },
         text = {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -285,24 +318,24 @@ private fun PairQrDialog(
                 if (qrBitmap != null) {
                     Image(
                         bitmap = qrBitmap,
-                        contentDescription = "Código QR de emparejamiento",
+                        contentDescription = stringResource(Res.string.qr_code_desc),
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    Text("Escaneá este código desde Ignite en el otro dispositivo.")
+                    Text(stringResource(Res.string.scan_this_qr))
                     // El PIN viaja dentro del QR, pero mostrarlo sirve para emparejar a mano
                     Text(
-                        "PIN manual: $myPin",
+                        stringResource(Res.string.manual_pin, myPin),
                         style = MaterialTheme.typography.bodySmall,
                         fontFamily = FontFamily.Monospace,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 } else {
-                    Text("No se pudo generar tu QR — usá el PIN manual: $myPin")
+                    Text(stringResource(Res.string.qr_failed, myPin))
                 }
             }
         },
         confirmButton = {
-            Button(onClick = onDismiss) { Text("Listo") }
+            Button(onClick = onDismiss) { Text(stringResource(Res.string.done)) }
         },
     )
 }
@@ -327,7 +360,7 @@ private fun ProfileDialog(
                 com.andyl.ignite.presentation.branding.FlameTraceMark(size = 96.dp, animate = false)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    if (isWelcome) "¡Bienvenido a Ignite!" else "Mi dispositivo",
+                    if (isWelcome) stringResource(Res.string.welcome_title) else stringResource(Res.string.my_device_title),
                     fontWeight = FontWeight.Bold,
                 )
             }
@@ -335,14 +368,14 @@ private fun ProfileDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (isWelcome) {
-                    Text("Elegí cómo va a verte el resto de la red.")
+                    Text(stringResource(Res.string.choose_how_seen))
                 }
                 OutlinedTextField(
                     value = text,
                     onValueChange = { text = it },
                     singleLine = true,
-                    label = { Text("Nombre del dispositivo") },
-                    supportingText = { Text("Así te identifican los demás dispositivos") },
+                    label = { Text(stringResource(Res.string.device_name_label)) },
+                    supportingText = { Text(stringResource(Res.string.device_name_support)) },
                 )
 
                 if (canChooseDir && !isWelcome) {
@@ -375,7 +408,7 @@ private fun ProfileDialog(
                             }
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "Descargas",
+                                    text = stringResource(Res.string.downloads),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontFamily = FontFamily.Monospace,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -389,7 +422,7 @@ private fun ProfileDialog(
                                     modifier = Modifier.padding(top = 2.dp),
                                 )
                             }
-                            TextButton(onClick = onResetDirectory) { Text("Default") }
+                            TextButton(onClick = onResetDirectory) { Text(stringResource(Res.string.default_folder)) }
                         }
                     }
                     Spacer(Modifier.height(4.dp))
@@ -397,18 +430,18 @@ private fun ProfileDialog(
                         onClick = onPickDirectory,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Text("Cambiar carpeta")
+                        Text(stringResource(Res.string.change_folder))
                     }
                 }
             }
         },
         confirmButton = {
             Button(onClick = { onConfirm(text) }) {
-                Text(if (isWelcome) "Empezar" else "Guardar")
+                Text(if (isWelcome) stringResource(Res.string.start) else stringResource(Res.string.save))
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(if (isWelcome) "Después" else "Cerrar") }
+            TextButton(onClick = onDismiss) { Text(if (isWelcome) stringResource(Res.string.later_btn) else stringResource(Res.string.close)) }
         },
     )
 }

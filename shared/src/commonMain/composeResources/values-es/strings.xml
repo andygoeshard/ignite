@@ -1,0 +1,273 @@
+<resources>
+    <!-- App -->
+    <string name="app_name">Ignite</string>
+
+    <!-- Header -->
+    <string name="receiving_paused">Recepción pausada — invisible en la red</string>
+    <string name="visible_as">Visible en la red como</string>
+    <string name="ready_to_share">Listo para compartir</string>
+    <string name="pause_receiving">Pausar recepción</string>
+    <string name="resume_receiving">Reactivar recepción</string>
+    <string name="search_again_cd">Buscar de nuevo</string>
+    <string name="your_local_ip">Tu IP local: %1$s — el otro debe estar en la misma (192.168.x)</string>
+
+    <!-- DevicesCard -->
+    <string name="devices">Dispositivos</string>
+    <string name="pin_label">PIN %1$s</string>
+    <string name="pin_placeholder_dashes">------</string>
+    <string name="regenerate_pin">Regenerar PIN</string>
+    <string name="retry">Reintentar</string>
+    <string name="search_again">Buscar de nuevo</string>
+    <string name="searching_devices">Buscando dispositivos en tu red…</string>
+    <string name="no_devices_found">No se encontró nadie. Abrí Ignite en la otra máquina o conectá por IP.</string>
+    <string name="connect_via_ip">Conectar por IP</string>
+    <string name="ip_placeholder">192.168.x.x</string>
+    <string name="connect">Conectar</string>
+    <string name="pair_via_qr">Emparejar por QR</string>
+    <string name="scan">Escanear</string>
+
+    <!-- Manual IP / DeviceRow -->
+    <string name="selected">Seleccionado</string>
+    <string name="not_selected">No seleccionado</string>
+    <string name="forget_device">Olvidar dispositivo %1$s</string>
+    <string name="policy_auto">auto-aceptar</string>
+    <string name="policy_silent">silencioso</string>
+    <string name="policy_desc_ask">Te pregunta antes de aceptar. Tocá para auto-aceptar.</string>
+    <string name="policy_desc_auto">Auto-acepta sus archivos. Tocá para modo silencioso.</string>
+    <string name="policy_desc_silent">Modo silencioso. Tocá para volver a preguntar.</string>
+
+    <!-- Transmission card -->
+    <string name="transmission">Transmisión</string>
+    <string name="status_preparing">Preparando</string>
+    <string name="status_sending">Enviando</string>
+    <string name="status_fan_out">Fan-out</string>
+    <string name="status_cancelling">Cancelando</string>
+    <string name="status_completed">Completo</string>
+    <string name="status_cancelled">Cancelado</string>
+    <string name="status_error">Error</string>
+    <string name="status_ready">Listo</string>
+    <string name="cancel">Cancelar</string>
+    <string name="cancelling_ellipsis">Cancelando…</string>
+    <string name="preparing">Preparando…</string>
+    <string name="preparing_send_to">Preparando envío a %1$s…</string>
+
+    <!-- Text message sub-card -->
+    <string name="text_message">Mensaje de texto</string>
+    <string name="write_message_label">Escribí un mensaje</string>
+    <string name="write_message_placeholder">Hola, mirá esto…</string>
+    <string name="characters_count">%1$d caracteres</string>
+    <string name="choose_device">Elegí un dispositivo</string>
+    <string name="write_a_message">Escribí un mensaje</string>
+    <string name="enter_pin">Ingresá el PIN</string>
+    <string name="send_text_to_one">Enviar texto a %1$s</string>
+    <string name="send_text_to_many">Enviar texto a %1$d dispositivos</string>
+
+    <!-- Files sub-card -->
+    <string name="files">Archivos</string>
+    <string name="drag_files_hint">Arrastrá archivos acá o tocá «Agregar»</string>
+    <string name="files_count_total">%1$d archivos · %2$s en total</string>
+    <string name="add">Agregar</string>
+    <string name="add_another">Agregar otro</string>
+    <string name="file">Archivo</string>
+    <string name="folder">Carpeta</string>
+    <string name="choose_one_or_more">Elegí uno o más dispositivos</string>
+    <string name="select_a_file">Seleccioná un archivo</string>
+    <string name="send_to_one">Enviar a %1$s</string>
+    <string name="send_to_many">Enviar a %1$d dispositivos</string>
+    <string name="pin_6_digits">PIN 6 dígitos</string>
+    <string name="needs_6_digits">Necesita 6 dígitos</string>
+    <string name="pin_remembered">PIN recordado de %1$s</string>
+    <string name="receiver_label">Receptor: %1$s</string>
+    <string name="devices_selected">%1$d dispositivos elegidos</string>
+
+    <!-- Hero progress -->
+    <string name="to_target">a %1$s</string>
+    <string name="file_counter"> · archivo %1$d de %2$d</string>
+    <string name="total_label">Total: %1$s de %2$s</string>
+    <string name="sending_to_many">Enviando a %1$d dispositivos · archivo %2$d/%3$d</string>
+
+    <!-- Queue -->
+    <string name="remove_file">Quitar %1$s</string>
+
+    <!-- Clipboard -->
+    <string name="clipboard">Clipboard</string>
+    <string name="clear">Limpiar</string>
+    <string name="paste">Pegar</string>
+
+    <!-- Recent / Received -->
+    <string name="recently_received">Recibidos recientemente</string>
+    <string name="sha256_prefix">SHA-256: %1$s…</string>
+    <string name="open_folder">Abrir carpeta</string>
+    <string name="messages_received">Mensajes recibidos</string>
+    <string name="copy">Copiar</string>
+    <string name="resend">Reenviar</string>
+    <string name="dismiss">Descartar</string>
+    <string name="receiving_file">Recibiendo «%1$s»</string>
+    <string name="from_progress">De %1$s · %2$s de %3$s · %4$d%%</string>
+    <string name="deferred_banner_title">«%1$s» de %2$s espera tu respuesta</string>
+    <string name="deferred_banner_subtitle">%1$s · se cancela en %2$s</string>
+    <string name="accept">Aceptar</string>
+    <string name="reject">Rechazar</string>
+    <string name="send_cancelled">Envío cancelado — los archivos siguen en la cola</string>
+    <string name="files_sent_to">%1$d archivos enviados a %2$s</string>
+    <string name="file_sent_to">«%1$s» enviado a %2$s</string>
+    <string name="failed_to_send">No se pudo enviar «%1$s»</string>
+    <string name="one_interrupted">Una transferencia quedó interrumpida</string>
+    <string name="many_interrupted">%1$d transferencias quedaron interrumpidas</string>
+    <string name="interrupted_detail">«%1$s» con %2$s · %3$s · %4$s transferidos</string>
+    <string name="view_in_history">Ver en historial</string>
+
+    <!-- Incoming approval dialog -->
+    <string name="accept_file_title">¿Aceptar archivo?</string>
+    <string name="preview_of">Vista previa de %1$s</string>
+    <string name="wants_to_enter">«%1$s» quiere entrar desde %2$s.</string>
+    <string name="nothing_saved">%1$s · nada se guarda hasta que apruebes.</string>
+    <string name="if_later">Si elegís “Más tarde”, la conexión queda abierta hasta 2 minutos.</string>
+    <string name="accept_always">Aceptar siempre de este dispositivo</string>
+    <string name="later">Más tarde</string>
+
+    <!-- Pair QR dialog -->
+    <string name="pair_qr_title">Emparejar por QR</string>
+    <string name="qr_code_desc">Código QR de emparejamiento</string>
+    <string name="scan_this_qr">Escaneá este código desde Ignite en el otro dispositivo.</string>
+    <string name="manual_pin">PIN manual: %1$s</string>
+    <string name="qr_failed">No se pudo generar tu QR — usá el PIN manual: %1$s</string>
+    <string name="done">Listo</string>
+
+    <!-- Profile dialog -->
+    <string name="welcome_title">¡Bienvenido a Ignite!</string>
+    <string name="my_device_title">Mi dispositivo</string>
+    <string name="choose_how_seen">Elegí cómo va a verte el resto de la red.</string>
+    <string name="device_name_label">Nombre del dispositivo</string>
+    <string name="device_name_support">Así te identifican los demás dispositivos</string>
+    <string name="downloads">Descargas</string>
+    <string name="default_folder">Default</string>
+    <string name="change_folder">Cambiar carpeta</string>
+    <string name="start">Empezar</string>
+    <string name="save">Guardar</string>
+    <string name="later_btn">Después</string>
+    <string name="close">Cerrar</string>
+
+    <!-- TopAppBar / a11y -->
+    <string name="disable_clipboard_sync">Desactivar sync clipboard</string>
+    <string name="enable_clipboard_sync">Activar sync clipboard</string>
+    <string name="my_device_cd">Mi dispositivo</string>
+    <string name="history_cd">Historial</string>
+    <string name="ignite_logo">Logo de Ignite</string>
+
+    <!-- History -->
+    <string name="history">Historial</string>
+    <string name="clear_history_cd">Borrar historial</string>
+    <string name="failed_load_history">No se pudo cargar el historial: %1$s</string>
+    <string name="loading">Cargando…</string>
+    <string name="no_transfers_yet">Todavía no hay transferencias</string>
+    <string name="when_send_receive">Cuando envíes o recibas un archivo, va a aparecer acá.</string>
+    <string name="clear_history_title">¿Borrar historial?</string>
+    <string name="clear_history_text">Se elimina el registro de todas las transferencias. Los archivos que ya guardaste no se borran.</string>
+    <string name="delete_from_history">Borrar del historial</string>
+    <string name="back">Volver</string>
+    <string name="to_label">A</string>
+    <string name="from_label">De</string>
+    <string name="status_ok">OK</string>
+    <string name="status_in_progress">%1$d%%</string>
+    <string name="status_queued">En cola</string>
+    <string name="status_interrupted">Interrumpida</string>
+
+    <!-- Formatters -->
+    <string name="just_now">recién</string>
+    <string name="one_min_ago">hace 1 min</string>
+    <string name="minutes_ago">hace %1$d min</string>
+    <string name="one_hour_ago">hace 1 hora</string>
+    <string name="hours_ago">hace %1$d horas</string>
+    <string name="yesterday">ayer</string>
+    <string name="days_ago">hace %1$d días</string>
+
+    <!-- TransferError -->
+    <string name="error_pin_rejected">PIN incorrecto o solicitud rechazada por %1$s. Pedile el PIN actual y volvé a enviar.</string>
+    <string name="error_busy">%1$s está atendiendo otra solicitud. Esperá que termine y volvé a enviar.</string>
+    <string name="error_unreachable">No se pudo conectar con %1$s. Revisá que Ignite esté abierto allá, en la misma red Wi-Fi y sin bloqueo de firewall.</string>
+    <string name="error_timeout">%1$s no respondió a tiempo. Reintentá el envío.</string>
+    <string name="error_connection_lost">Se cortó la conexión con %1$s a mitad del archivo. Reintentá cuando vuelva la red.</string>
+    <string name="error_unexpected">No se pudo enviar a %1$s</string>
+    <string name="error_unexpected_with_detail">No se pudo enviar a %1$s: %2$s</string>
+
+    <!-- HomeViewModel snackbar notes -->
+    <string name="snack_already_in_progress">Ya hay una transferencia en curso — esperá que termine o cancelala</string>
+    <string name="snack_enter_6_pin">Ingresá el PIN de 6 dígitos del receptor</string>
+    <string name="snack_enter_pin_6">Ingresá el PIN de 6 dígitos</string>
+    <string name="snack_discovery_failed">Discovery failed</string>
+    <string name="snack_forget">Olvidaste a %1$s — va a pedir su PIN de nuevo y a preguntar antes de aceptar</string>
+    <string name="snack_cancelled">Cancelando transferencia…</string>
+    <string name="snack_pin_remembered">PIN recordado de %1$s — listo para enviar</string>
+    <string name="snack_renamed">Ahora te ven como «%1$s»</string>
+    <string name="snack_new_pin">Nuevo PIN: %1$s</string>
+    <string name="snack_cannot_open_folder">Tu sistema no permite abrir la carpeta desde la app</string>
+    <string name="snack_download_default">Descargas en carpeta por defecto</string>
+    <string name="snack_download_path">Descargas en %1$s</string>
+    <string name="snack_invalid_ip">IP inválida: %1$s</string>
+    <string name="snack_no_response">%1$s no responde — revisá la IP, que la app esté abierta allá y el firewall (puerto %2$d)</string>
+    <string name="snack_connected_to">Conectado a %1$s (%2$s) — ahora ingresá su PIN y enviá</string>
+    <string name="snack_accepted">Aceptaste «%1$s» — recibiendo…</string>
+    <string name="snack_rejected">Rechazaste «%1$s»</string>
+    <string name="snack_deferred">«%1$s» en espera — tenés 2 minutos para decidir</string>
+    <string name="snack_deferred_expired">Se venció el tiempo para «%1$s» — pedile al otro que lo envíe de nuevo</string>
+    <string name="snack_paired">Emparejado con %1$s — se van a mandar todo sin preguntar</string>
+    <string name="snack_always_accept">Listo — a partir de ahora %1$s entra sin preguntar</string>
+    <string name="snack_policy_ask">Volverá a preguntarte antes de aceptar</string>
+    <string name="snack_policy_auto">Aceptará sus archivos sin preguntar</string>
+    <string name="snack_policy_silent">Modo silencioso: recibe todo sin avisar</string>
+    <string name="snack_clipboard_sync_on">Clipboard sync ON — lo que copies en un lado aparece en el otro</string>
+    <string name="snack_clipboard_sync_off">Clipboard sync OFF</string>
+    <string name="snack_received_with_hash">✅ «%1$s» recibido · SHA-256: %2$s…</string>
+    <string name="snack_failed_receive">No se pudo recibir «%1$s»: %2$s</string>
+    <string name="snack_unknown_error">error desconocido</string>
+    <string name="snack_text_from">📝 Mensaje de %1$s: «%2$s»</string>
+    <string name="snack_clipboard_from">📋 Clipboard de %1$s: «%2$s»</string>
+    <string name="snack_pasted">Pegado: «%1$s…»</string>
+    <string name="snack_files_ready">%1$d archivo(s) listos — elegí un dispositivo</string>
+    <string name="snack_device_connected">%1$s se conectó</string>
+    <string name="snack_device_disconnected">%1$s se desconectó</string>
+    <string name="snack_folder_invalid">Carpeta no válida: %1$s</string>
+    <string name="snack_folder_empty">La carpeta «%1$s» está vacía</string>
+    <string name="snack_folder_queued">📁 %1$d archivos (%2$s) de «%3$s» encolados</string>
+    <string name="snack_qr_not_ignite">Ese QR no es de Ignite</string>
+    <string name="snack_qr_own">¡Es tu propio código! Escaneá el de la otra máquina</string>
+    <string name="snack_qr_no_pairing">El emparejamiento por QR no está disponible acá</string>
+    <string name="snack_qr_no_response">%1$s no respondió — fijate que esté abierta y en la misma red</string>
+    <string name="snack_paused">Pausado — no recibís nada hasta que lo reactivés</string>
+    <string name="snack_paused_error">Pausado con errores — revisá el log</string>
+    <string name="snack_resumed">Activo de nuevo</string>
+    <string name="snack_resumed_error">Reactivado con errores — revisá el log</string>
+    <string name="snack_wants_to_send">«%1$s» de %2$s quiere enviarte un archivo</string>
+    <string name="snack_no_trust">Todavía no hay confianza con ese dispositivo — enviale algo primero</string>
+    <string name="snack_need_trust_first">Primero enviá o recibí algo de ese dispositivo</string>
+
+    <!-- HistoryViewModel -->
+    <string name="snack_entry_deleted">Entrada borrada</string>
+    <string name="snack_history_cleared">Historial borrado</string>
+    <string name="snack_failed_load_history">Error al cargar el historial</string>
+
+    <!-- Notifications -->
+    <string name="notif_channel_transfers">Transferencias Ignite</string>
+    <string name="notif_channel_transfers_desc">Progreso de envío/recepción de archivos en segundo plano</string>
+    <string name="notif_channel_messages">Mensajes Ignite</string>
+    <string name="notif_channel_messages_desc">Mensajes de texto recibidos de otros dispositivos</string>
+    <string name="notif_active_title">Ignite activo</string>
+    <string name="notif_active_text">Visible como «%1$s» en la red local</string>
+    <string name="notif_receiving">Recibiendo %1$s</string>
+    <string name="notif_sending">Enviando %1$s</string>
+    <string name="notif_sent">Enviado %1$s</string>
+    <string name="notif_received">Recibido %1$s</string>
+    <string name="notif_failed">Falló la transferencia</string>
+    <string name="notif_failed_text">Error: %1$s</string>
+    <string name="notif_completed">Completado</string>
+    <string name="notif_message_from">Mensaje de %1$s</string>
+
+    <!-- Desktop -->
+    <string name="desktop_drop_title">Ignite — soltá archivos acá</string>
+    <string name="desktop_drop_hint">Soltá acá para enviar</string>
+    <string name="desktop_tray_ignite">Ignite</string>
+    <string name="desktop_open_ignite">Abrir Ignite</string>
+    <string name="desktop_show_drop">Mostrar zona de arrastre</string>
+    <string name="desktop_exit">Salir</string>
+</resources>

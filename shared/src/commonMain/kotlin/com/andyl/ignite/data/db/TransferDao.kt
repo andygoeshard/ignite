@@ -9,12 +9,13 @@ import kotlinx.coroutines.flow.Flow
 interface TransferDao {
 
     @Upsert
-    suspend fun upsert(entity: TransferEntity)
+    suspend fun upsert(entity: TransferEntity): Long
 
     @Query("SELECT * FROM transfers ORDER BY createdAt DESC")
     fun observeAll(): Flow<List<TransferEntity>>
 
     /** Borra una transferencia puntual del historial. */
+    @Query("DELETE FROM transfers WHERE id = :id")
     suspend fun deleteById(id: Long)
 
     @Query("DELETE FROM transfers")

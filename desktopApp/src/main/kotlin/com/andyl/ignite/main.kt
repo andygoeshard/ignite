@@ -83,7 +83,7 @@ fun main() {
         if (dropVisible) {
             Window(
                 onCloseRequest = { dropVisible = false },
-                title = "Ignite — soltá archivos acá",
+                title = "Ignite — drop files here",
                 alwaysOnTop = true,
                 resizable = false,
                 state = rememberWindowState(width = 240.dp, height = 220.dp),
@@ -129,7 +129,7 @@ fun main() {
                         )
                         Spacer(Modifier.height(10.dp))
                         Text(
-                            "Soltá acá para enviar",
+                            "Drop here to send",
                             style = MaterialTheme.typography.labelLarge,
                             textAlign = TextAlign.Center,
                             modifier = Modifier.padding(horizontal = 12.dp),
@@ -148,10 +148,10 @@ fun main() {
                 icon = AppIcon.painter,
                 tooltip = "Ignite",
                 menu = {
-                    Item("Abrir Ignite") { visible = true }
-                    Item("Mostrar zona de arrastre") { dropVisible = true }
+                    Item("Open Ignite") { visible = true }
+                    Item("Show drop zone") { dropVisible = true }
                     Separator()
-                    Item("Salir") {
+                    Item("Exit") {
                         runBlocking {
                             runCatching { GlobalContext.get().get<FileReceiver>().stop() }
                             runCatching { GlobalContext.get().get<DeviceDiscovery>().stop() }

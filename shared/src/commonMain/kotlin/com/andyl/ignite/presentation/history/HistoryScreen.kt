@@ -24,6 +24,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -39,6 +40,28 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.andyl.ignite.domain.model.Transfer
+import org.jetbrains.compose.resources.stringResource
+import ignite.shared.generated.resources.Res
+import ignite.shared.generated.resources.history
+import ignite.shared.generated.resources.clear_history_cd
+import ignite.shared.generated.resources.back
+import ignite.shared.generated.resources.failed_load_history
+import ignite.shared.generated.resources.retry
+import ignite.shared.generated.resources.loading
+import ignite.shared.generated.resources.no_transfers_yet
+import ignite.shared.generated.resources.when_send_receive
+import ignite.shared.generated.resources.clear_history_title
+import ignite.shared.generated.resources.clear_history_text
+import ignite.shared.generated.resources.clear
+import ignite.shared.generated.resources.cancel
+import ignite.shared.generated.resources.from_label
+import ignite.shared.generated.resources.to_label
+import ignite.shared.generated.resources.status_ok
+import ignite.shared.generated.resources.status_error
+import ignite.shared.generated.resources.status_cancelled
+import ignite.shared.generated.resources.status_interrupted
+import ignite.shared.generated.resources.status_queued
+import ignite.shared.generated.resources.delete_from_history
 import com.andyl.ignite.presentation.format.formatRelativeTime
 import com.andyl.ignite.presentation.format.formatSize
 import kotlinx.coroutines.delay
@@ -69,12 +92,13 @@ fun HistoryScreen(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                text = "Historial",
+                text = stringResource(Res.string.history),
                 style = MaterialTheme.typography.headlineMedium,
                 modifier = Modifier.weight(1f),
             )
-            IconButton(onClick = { showClearConfirm = true }) {
-                Icon(Icons.Default.Delete, contentDescription = "Borrar historial")
+            // Sin entradas no hay nada que borrar: botón deshabilitado.
+            IconButton(onClick = { showClearConfirm = true }, enabled = state.transfers.isNotEmpty()) {
+                Icon(Icons.Default.Delete, contentDescription = stringResource(Res.string.clear_history_cd))
             }
         }
 
@@ -86,12 +110,12 @@ fun HistoryScreen(
                 when {
                     state.error != null -> {
                         Text(
-                            text = "No se pudo cargar el historial: ${state.error}",
+                            text = stringResource(Res.string.failed_load_history, state.error ?: ""),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.error,
                         )
                         Spacer(Modifier.height(4.dp))
-                        TextButton(onClick = { onEvent(HistoryEvent.OnRefresh) }) { Text("Reintentar") }
+                        TextButton(onClick = { onEvent(HistoryEvent.OnRefresh) }) { Text(stringResource(Res.string.retry)) }
                     }
                     state.isLoading -> {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -101,7 +125,7 @@ fun HistoryScreen(
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                text = "Cargando…",
+                                text = stringResource(Res.string.loading),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -109,13 +133,13 @@ fun HistoryScreen(
                     }
                     else -> {
                         Text(
-                            text = "Todavía no hay transferencias",
+                            text = stringResource(Res.string.no_transfers_yet),
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = "Cuando envíes o recibas un archivo, va a aparecer acá.",
+                            text = stringResource(Res.string.when_send_receive),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -136,16 +160,16 @@ fun HistoryScreen(
     if (showClearConfirm) {
         AlertDialog(
             onDismissRequest = { showClearConfirm = false },
-            title = { Text("¿Borrar historial?") },
-            text = { Text("Se elimina el registro de todas las transferencias. Los archivos que ya guardaste no se borran.") },
+            title = { Text(stringResource(Res.string.clear_history_title)) },
+            text = { Text(stringResource(Res.string.clear_history_text)) },
             confirmButton = {
                 TextButton(onClick = {
                     showClearConfirm = false
                     onEvent(HistoryEvent.OnClearHistory)
-                }) { Text("Borrar") }
+                }) { Text(stringResource(Res.string.clear)) }
             },
             dismissButton = {
-                TextButton(onClick = { showClearConfirm = false }) { Text("Cancelar") }
+                TextButton(onClick = { showClearConfirm = false }) { Text(stringResource(Res.string.cancel)) }
             },
         )
     }
@@ -154,38 +178,48 @@ fun HistoryScreen(
 @Composable
 private fun TransferRow(transfer: Transfer, now: Long, onDelete: () -> Unit) {
     val isSent = transfer.direction == Transfer.Direction.SENT
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            imageVector = if (isSent) Icons.Default.ArrowUpward else Icons.Default.ArrowDownward,
-            contentDescription = null,
-            tint = if (isSent) MaterialTheme.colorScheme.primary
-            else MaterialTheme.colorScheme.tertiary,
-        )
-        Spacer(Modifier.width(12.dp))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = transfer.fileName,
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                text = "${if (isSent) "A" else "De"} ${transfer.peerName} · ${formatSize(transfer.sizeBytes)} · ${formatRelativeTime(transfer.createdAt, now)}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        TransferStatusBadge(transfer)
-        // Botoncito para borrar esta entrada del historial (el archivo no se toca)
-        IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             Icon(
-                Icons.Default.Close,
-                contentDescription = "Borrar del historial",
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(16.dp),
+                imageVector = if (isSent) Icons.Default.ArrowUpward else Icons.Default.ArrowDownward,
+                contentDescription = null,
+                tint = if (isSent) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.tertiary,
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = transfer.fileName,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(
+                    text = "${if (isSent) stringResource(Res.string.to_label) else stringResource(Res.string.from_label)} ${transfer.peerName} · ${formatSize(transfer.sizeBytes)} · ${formatRelativeTime(transfer.createdAt, now)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            TransferStatusBadge(transfer)
+            // Botoncito para borrar esta entrada del historial (el archivo no se toca)
+            IconButton(onClick = onDelete, modifier = Modifier.size(32.dp)) {
+                Icon(
+                    Icons.Default.Close,
+                    contentDescription = stringResource(Res.string.delete_from_history),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(16.dp),
+                )
+            }
+        }
+        // Progreso en vivo dentro de la misma fila (ya no una fila por %).
+        if (transfer.status == Transfer.Status.IN_PROGRESS) {
+            Spacer(Modifier.height(6.dp))
+            LinearProgressIndicator(
+                progress = { transfer.progress.coerceIn(0f, 1f) },
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }
@@ -194,12 +228,12 @@ private fun TransferRow(transfer: Transfer, now: Long, onDelete: () -> Unit) {
 @Composable
 private fun TransferStatusBadge(transfer: Transfer) {
     val (label, color) = when (transfer.status) {
-        Transfer.Status.COMPLETED -> "OK" to MaterialTheme.colorScheme.primary
-        Transfer.Status.FAILED -> "Error" to MaterialTheme.colorScheme.error
-        Transfer.Status.CANCELLED -> "Cancelada" to MaterialTheme.colorScheme.onSurfaceVariant
-        Transfer.Status.INTERRUPTED -> "Interrumpida" to MaterialTheme.colorScheme.secondary
+        Transfer.Status.COMPLETED -> stringResource(Res.string.status_ok) to MaterialTheme.colorScheme.primary
+        Transfer.Status.FAILED -> stringResource(Res.string.status_error) to MaterialTheme.colorScheme.error
+        Transfer.Status.CANCELLED -> stringResource(Res.string.status_cancelled) to MaterialTheme.colorScheme.onSurfaceVariant
+        Transfer.Status.INTERRUPTED -> stringResource(Res.string.status_interrupted) to MaterialTheme.colorScheme.secondary
         Transfer.Status.IN_PROGRESS -> "${(transfer.progress * 100).toInt()}%" to MaterialTheme.colorScheme.tertiary
-        Transfer.Status.QUEUED -> "En cola" to MaterialTheme.colorScheme.onSurfaceVariant
+        Transfer.Status.QUEUED -> stringResource(Res.string.status_queued) to MaterialTheme.colorScheme.onSurfaceVariant
     }
     Surface(
         shape = MaterialTheme.shapes.extraSmall,

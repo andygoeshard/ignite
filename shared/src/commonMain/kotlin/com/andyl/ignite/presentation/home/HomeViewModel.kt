@@ -138,7 +138,7 @@ class HomeViewModel(
         if (state.value.selectedDevice != null) {
             send()
         } else {
-            showNote("$added archivo(s) listos — elegí un dispositivo")
+            showNote("$added file(s) ready — choose a device")
         }
     }
 
@@ -193,7 +193,7 @@ class HomeViewModel(
                 _devices.value = updated
                 updateState { state -> state.copy(devices = updated) }
                 if (isNew && System.currentTimeMillis() - startedAt > CONNECT_GRACE_MS) {
-                    showNote("${device.name} se conectó")
+                    showNote("${device.name} connected")
                 }
             }
             .catch { error ->
@@ -221,7 +221,7 @@ class HomeViewModel(
                     )
                 }
                 if (!state.value.showWelcome) {
-                    showNote("${staleNames.joinToString(", ")} se desconectó")
+                    showNote("${staleNames.joinToString(", ")} disconnected")
                 }
             }
         }
@@ -258,7 +258,7 @@ class HomeViewModel(
                                 ),
                             )
                         }
-                        showNote("«${event.fileName}» de ${event.peerDeviceName?.takeIf { it.isNotBlank() } ?: peerName(event.peerHost)} quiere enviarte un archivo")
+                        showNote("\"${event.fileName}\" from ${event.peerDeviceName?.takeIf { it.isNotBlank() } ?: peerName(event.peerHost)} wants to send you a file")
 
                         // La miniatura puede haber llegado antes que el upload; si no,
                         // reintenta un par de veces antes de rendirse (icono genérico).
@@ -335,14 +335,14 @@ class HomeViewModel(
                         }
                         notifyIncoming(event.peerDeviceId) { notifier.onCompleted(event.fileName, isSending = false) }
                         if (event.sha256 != null) {
-                            showNote("✅ «${event.fileName}» recibido · SHA-256: ${event.sha256.take(16)}…")
+                            showNote("✅ \"${event.fileName}\" received · SHA-256: ${event.sha256.take(16)}…")
                         }
                     }
 
                     is IncomingEvent.Failed -> {
                         approvalTimerJob?.cancel()
                         updateState { state -> state.copy(incoming = null) }
-                        showNote("No se pudo recibir «${event.fileName}»: ${event.message ?: "error desconocido"}")
+                        showNote("Could not receive \"${event.fileName}\": ${event.message ?: "unknown error"}")
                         runCatching { notifier.onFailed(event.fileName, event.message) }
                     }
 
@@ -357,7 +357,7 @@ class HomeViewModel(
                             s.copy(receivedTextMessages = listOf(msg) + s.receivedTextMessages)
                         }
                         runCatching { notifier.onTextReceived(event.senderName, event.text) }
-                        showNote("📝 Mensaje de ${event.senderName}: «${event.text.take(60)}${if (event.text.length > 60) "…" else ""}»")
+                        showNote("📝 Message from ${event.senderName}: \"${event.text.take(60)}${if (event.text.length > 60) "…" else ""}\"")
                     }
 
                     is IncomingEvent.ClipboardReceived -> {
@@ -374,7 +374,7 @@ class HomeViewModel(
                             )
                         }
                         clipboardMonitor?.setText(event.content)
-                        showNote("📋 Clipboard de ${event.senderName}: «${event.content.take(40)}${if (event.content.length > 40) "…" else ""}»")
+                        showNote("📋 Clipboard from ${event.senderName}: \"${event.content.take(40)}${if (event.content.length > 40) "…" else ""}\"")
                         // Clear the remote flag after a short delay to avoid echo
                         viewModelScope.launch {
                             kotlinx.coroutines.delay(1500)
@@ -448,7 +448,7 @@ class HomeViewModel(
             is HomeEvent.OnPasteFromClipboardHistory -> {
                 val item = state.value.clipboardHistory.getOrNull(event.index) ?: return
                 clipboardMonitor?.setText(item.content)
-                showNote("Pegado: «${item.content.take(40)}…»")
+                showNote("Pasted: \"${item.content.take(40)}…\"")
             }
             HomeEvent.OnClearClipboardHistory -> updateState { it.copy(clipboardHistory = emptyList()) }
         }
@@ -460,7 +460,7 @@ class HomeViewModel(
         if (current !is SendSession.Sending && current !is SendSession.FanOutSending) return
         val job = sendJob ?: return
         updateState { it.copy(sendSession = SendSession.Cancelling(current)) }
-        showNote("Cancelando transferencia…")
+        showNote("Cancelling transfer…")
         job.cancel()
     }
 
@@ -485,7 +485,7 @@ class HomeViewModel(
                 pinRememberedFor = if (!isCurrentlySelected && trustedPin != null) device.name else state.pinRememberedFor,
             )
         }
-        if (!isCurrentlySelected && trustedPin != null) showNote("PIN recordado de ${device.name} — listo para enviar")
+        if (!isCurrentlySelected && trustedPin != null) showNote("PIN remembered from ${device.name} — ready to send")
     }
 
     private fun forgetDevice(deviceId: String, name: String) {
@@ -500,7 +500,7 @@ class HomeViewModel(
                 pinRememberedFor = state.pinRememberedFor?.takeIf { state.selectedDevice?.id != deviceId },
             )
         }
-        showNote("Olvidaste a $name — va a pedir su PIN de nuevo y a preguntar antes de aceptar")
+        showNote("Forgot $name — will ask for PIN again and prompt before accepting")
     }
 
     private fun decideApproval(approved: Boolean) {
@@ -510,7 +510,7 @@ class HomeViewModel(
             runCatching { receiver.decideApproval(pending.transferId, approved) }
         }
         updateState { it.copy(incoming = null) }
-        showNote(if (approved) "Aceptaste «${pending.fileName}» — recibiendo…" else "Rechazaste «${pending.fileName}»")
+        showNote(if (approved) "Accepted \"${pending.fileName}\" — receiving…" else "Rejected \"${pending.fileName}\"")
     }
 
     /**
@@ -541,7 +541,7 @@ class HomeViewModel(
         decideApproval(true)
         if (ok) {
             updateState { it.copy(trustedIds = it.trustedIds + deviceId, devicePolicies = it.devicePolicies + (deviceId to TrustPolicy.AUTO)) }
-            showNote("Listo — a partir de ahora ${pending.peerName} entra sin preguntar")
+            showNote("Done — from now on ${pending.peerName} will be accepted without asking")
         }
     }
 
@@ -557,13 +557,13 @@ class HomeViewModel(
             // Volver a preguntar = seguir confiado pero con prompt (pin recordado intacto)
             val ok = runCatching { trustedDevices?.setPolicy(deviceId, TrustPolicy.ASK) != null }.getOrDefault(false)
             if (!ok) {
-                showNote("Primero enviá o recibí algo de ese dispositivo")
+                showNote("Send or receive something from that device first")
                 return
             }
         } else {
             val existing = runCatching { trustedDevices?.pinFor(deviceId) }.getOrNull()
             if (existing == null) {
-                showNote("Todavía no hay confianza con ese dispositivo — enviale algo primero")
+                showNote("No trust with that device yet — send something first")
                 return
             }
             runCatching { trustedDevices?.setPolicy(deviceId, next) }
@@ -586,14 +586,14 @@ class HomeViewModel(
         val pending = state.value.incoming as? IncomingUi.AwaitingApproval ?: return
         approvalTimerJob?.cancel()
         updateState { it.copy(incoming = pending.copy(deferred = true)) }
-        showNote("«${pending.fileName}» en espera — tenés 2 minutos para decidir")
+        showNote("\"${pending.fileName}\" on hold — you have 2 minutes to decide")
         approvalTimerJob = viewModelScope.launch {
             delay((pending.expiresAtMillis - System.currentTimeMillis()).coerceAtLeast(0))
             val stillPending = state.value.incoming as? IncomingUi.AwaitingApproval ?: return@launch
             if (stillPending.transferId == pending.transferId) {
                 runCatching { receiver.decideApproval(pending.transferId, false) }
                 updateState { it.copy(incoming = null) }
-                showNote("Se venció el tiempo para «${pending.fileName}» — pedile al otro que lo envíe de nuevo")
+                showNote("Time ran out for \"${pending.fileName}\" — ask the other side to send again")
             }
         }
     }
@@ -623,7 +623,7 @@ class HomeViewModel(
     private suspend fun toggleReceiver() {
         val controller = receiverController
         if (controller == null) {
-            showNote("No se pudo cambiar el estado del receptor")
+            showNote("Could not change receiver state")
             return
         }
         if (state.value.receiverActive) {
@@ -632,27 +632,27 @@ class HomeViewModel(
                 runCatching { receiver.decideApproval(pending.transferId, false) }
             }
             updateState { it.copy(incoming = null) }
-            if (controller.pause()) showNote("Pausado — no recibís nada hasta que lo reactivés")
-            else showNote("Pausado con errores — revisá el log")
+            if (controller.pause()) showNote("Paused — you won't receive anything until you resume")
+            else showNote("Paused with errors — check log")
         } else {
-            if (controller.resume()) showNote("Activo de nuevo")
-            else showNote("Reactivado con errores — revisá el log")
+            if (controller.resume()) showNote("Active again")
+            else showNote("Resumed with errors — check log")
         }
     }
 
     private suspend fun pairFromQr(raw: String) {
         val client = httpClient ?: run {
-            showNote("El emparejamiento por QR no está disponible acá")
+            showNote("QR pairing is not available here")
             return
         }
         updateState { it.copy(showPairQrDialog = false) }
         val payload = runCatching { json.decodeFromString<com.andyl.ignite.domain.model.PairingPayload>(raw) }.getOrNull()
         if (payload == null || payload.id.isBlank() || payload.pin.length != 6) {
-            showNote("Ese QR no es de Ignite")
+            showNote("That QR is not from Ignite")
             return
         }
         if (payload.id == deviceInfo.deviceId) {
-            showNote("¡Es tu propio código! Escaneá el de la otra máquina")
+            showNote("That's your own code! Scan the other machine's")
             return
         }
         val response = kotlinx.coroutines.withTimeoutOrNull(PAIR_TIMEOUT_MS) {
@@ -674,7 +674,7 @@ class HomeViewModel(
             }.getOrNull()
         }
         if (response == null) {
-            showNote("${payload.name} no respondió — fijate que esté abierta y en la misma red")
+            showNote("${payload.name} did not respond — make sure it's open and on the same network")
             return
         }
         val peer = runCatching { json.decodeFromString<com.andyl.ignite.domain.model.Beacon>(response) }.getOrNull()
@@ -694,25 +694,25 @@ class HomeViewModel(
                 devicePolicies = state.devicePolicies + (payload.id to TrustPolicy.AUTO),
             )
         }
-        showNote("Emparejado con ${peer?.deviceName ?: payload.name} — se van a mandar todo sin preguntar")
+        showNote("Paired with ${peer?.deviceName ?: payload.name} — will send everything without asking")
     }
 
     private suspend fun connectManual() {        val ip = state.value.manualIp.trim()
         if (!isValidIp(ip)) {
-            showNote("IP inválida: $ip")
+            showNote("Invalid IP: $ip")
             return
         }
         // Validamos que haya un Ignite en esa IP antes de agregarlo (#4)
         val device = probeManualDevice(ip)
         if (device == null) {
-            showNote("$ip no responde — revisá la IP, que la app esté abierta allá y el firewall (puerto ${com.andyl.ignite.domain.model.TransferDefaults.PORT})")
+            showNote("$ip did not respond — check the IP, that the app is open there and firewall (port ${com.andyl.ignite.domain.model.TransferDefaults.PORT})")
             return
         }
         val updated = (_devices.value.filterNot { it.id == device.id } + device).sortedBy { it.name.lowercase() }
         _devices.value = updated
         lastSeenByDevice[device.id] = System.currentTimeMillis()
         updateState { it.copy(devices = updated, selectedDevice = device, selectedDevices = it.selectedDevices + device, manualIp = "") }
-        showNote("Conectado a ${device.name} ($ip) — ahora ingresá su PIN y enviá")
+        showNote("Connected to ${device.name} ($ip) — now enter its PIN and send")
     }
 
     private suspend fun probeManualDevice(ip: String): com.andyl.ignite.domain.model.Device? {
@@ -756,26 +756,26 @@ class HomeViewModel(
         runCatching { deviceInfo.rename(trimmed) }
         val current = deviceInfo.deviceName
         updateState { it.copy(deviceName = current, showProfileDialog = false, showWelcome = false) }
-        showNote("Ahora te ven como «$current»")
+        showNote("Now visible as \"$current\"")
         runCatching { notifier.onIdle(current) }
     }
 
     private fun regeneratePin() {
         val newPin = pairingManager.regenerate()
         updateState { it.copy(myPin = newPin) }
-        showNote("Nuevo PIN: $newPin")
+        showNote("New PIN: $newPin")
     }
 
     private fun openFolder(path: String) {
         val opened = runCatching { revealInFileManager(path) }.getOrDefault(false)
-        if (!opened) showNote("Tu sistema no permite abrir la carpeta desde la app")
+        if (!opened) showNote("Your system cannot open the folder from the app")
     }
 
     private fun setDownloadDir(path: String?) {
         runCatching { storage.setReceiveDir(path) }
         val current = runCatching { storage.displayPath() }.getOrDefault("")
         updateState { it.copy(downloadPath = current) }
-        showNote(if (path == null) "Descargas en carpeta por defecto" else "Descargas en $current")
+        showNote(if (path == null) "Downloads in default folder" else "Downloads in $current")
     }
 
     private fun refresh() {
@@ -800,7 +800,7 @@ class HomeViewModel(
         viewModelScope.launch {
             val folder = java.io.File(folderPath)
             if (!folder.exists() || !folder.isDirectory) {
-                showNote("Carpeta no válida: $folderPath")
+                showNote("Invalid folder: $folderPath")
                 return@launch
             }
             val folderName = folder.name
@@ -819,7 +819,7 @@ class HomeViewModel(
                 }
             }
             if (files.isEmpty()) {
-                showNote("La carpeta «$folderName» está vacía")
+                showNote("Folder \"$folderName\" is empty")
                 return@launch
             }
             val totalSize = files.sumOf { it.sizeBytes }
@@ -829,14 +829,14 @@ class HomeViewModel(
                     sendOutcome = null,
                 )
             }
-            showNote("📁 ${files.size} archivos (${formatSize(totalSize)}) de «$folderName» encolados")
+            showNote("📁 ${files.size} files (${formatSize(totalSize)}) from \"$folderName\" queued")
         }
     }
 
     private fun send() {
         // #22 política de concurrencia v1: una sola sesión activa.
         if (state.value.sendSession != SendSession.Idle) {
-            showNote("Ya hay una transferencia en curso — esperá que termine o cancelala")
+            showNote("A transfer is already in progress — wait for it to finish or cancel it")
             return
         }
         val targets = state.value.selectedDevices.toList()
@@ -845,7 +845,7 @@ class HomeViewModel(
         if (files.isEmpty()) return
         val pin = state.value.targetPin
         if (pin.length != 6) {
-            showNote("Ingresá el PIN de 6 dígitos del receptor")
+            showNote("Enter the 6-digit PIN of the receiver")
             return
         }
         val queueTotalBytes = files.sumOf { it.sizeBytes }
@@ -906,7 +906,11 @@ class HomeViewModel(
                     progress = 0f,
                     createdAt = System.currentTimeMillis(),
                 )
-                repository.upsert(record)
+                // Una sola fila por archivo: se guarda el id y todos los
+                // updates (progreso, COMPLETED/FAILED/CANCELLED) reusan ese id.
+                // Antes cada tick creaba una fila nueva → historial spammeado
+                // y "fallidos" fantasma tras envíos OK.
+                val recordId = repository.upsert(record)
 
                 try {
                     var lastPersisted = 0f
@@ -927,24 +931,24 @@ class HomeViewModel(
                         }
                         if (progress - lastPersisted >= PROGRESS_PERSIST_STEP || progress >= 1f) {
                             lastPersisted = progress
-                            repository.upsert(record.copy(progress = progress))
+                            repository.upsert(record.copy(id = recordId, progress = progress))
                         }
                         runCatching { notifier.onSending(file.name, progress, file.sizeBytes) }
                     }
-                    repository.upsert(record.copy(status = Transfer.Status.COMPLETED, progress = 1f))
+                    repository.upsert(record.copy(id = recordId, status = Transfer.Status.COMPLETED, progress = 1f))
                     runCatching { notifier.onCompleted(file.name, isSending = true) }
                     completedBytes += file.sizeBytes
                     lastFileHash = fileHash
                 } catch (e: kotlinx.coroutines.CancellationException) {
                     cancelled = true
-                    repository.upsert(record.copy(status = Transfer.Status.CANCELLED))
+                    repository.upsert(record.copy(id = recordId, status = Transfer.Status.CANCELLED))
                     runCatching { notifier.onFailed(file.name, "Cancelado por el usuario") }
                     break
                 } catch (e: Exception) {
                     println("[Ignite][VM] envío falló «${file.name}» → ${target.host}: ${e::class.simpleName}: ${e.message}")
                     e.printStackTrace()
                     val error = TransferError.from(e)
-                    repository.upsert(record.copy(status = Transfer.Status.FAILED))
+                    repository.upsert(record.copy(id = recordId, status = Transfer.Status.FAILED))
                     failedFile = file.name
                     failedError = error
                     runCatching { notifier.onFailed(file.name, e.message) }
@@ -1034,7 +1038,7 @@ class HomeViewModel(
                             progress = 0f,
                             createdAt = System.currentTimeMillis(),
                         )
-                        repository.upsert(record)
+                        val recordId = repository.upsert(record)
 
                         try {
                             var lastPersisted = 0f
@@ -1054,10 +1058,10 @@ class HomeViewModel(
                                 }
                                 if (progress - lastPersisted >= PROGRESS_PERSIST_STEP || progress >= 1f) {
                                     lastPersisted = progress
-                                    repository.upsert(record.copy(progress = progress))
+                                    repository.upsert(record.copy(id = recordId, progress = progress))
                                 }
                             }
-                            repository.upsert(record.copy(status = Transfer.Status.COMPLETED, progress = 1f))
+                            repository.upsert(record.copy(id = recordId, status = Transfer.Status.COMPLETED, progress = 1f))
                             allCompleted[target.id] = allCompleted[target.id]!!.copy(
                                 completed = true,
                                 progress = 1f,
@@ -1066,11 +1070,11 @@ class HomeViewModel(
                             Result.success(fileHash)
                         } catch (e: kotlinx.coroutines.CancellationException) {
                             cancelled = true
-                            repository.upsert(record.copy(status = Transfer.Status.CANCELLED))
+                            repository.upsert(record.copy(id = recordId, status = Transfer.Status.CANCELLED))
                             throw e
                         } catch (e: Exception) {
                             val error = TransferError.from(e)
-                            repository.upsert(record.copy(status = Transfer.Status.FAILED))
+                            repository.upsert(record.copy(id = recordId, status = Transfer.Status.FAILED))
                             allCompleted[target.id] = allCompleted[target.id]!!.copy(
                                 failed = true,
                                 error = error.userMessage(target.name),
@@ -1167,7 +1171,7 @@ class HomeViewModel(
         if (text.isBlank()) return
         val pin = state.value.targetPin
         if (pin.length != 6) {
-            showNote("Ingresá el PIN de 6 dígitos del receptor")
+            showNote("Enter the 6-digit PIN of the receiver")
             return
         }
         if (textSender == null) {

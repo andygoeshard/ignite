@@ -1,3 +1,20 @@
 <resources>
+    <!-- Default locale is English (en). Spanish lives in values-es/ -->
     <string name="app_name">Ignite</string>
+
+    <!-- Notifications (used by TransferForegroundService) -->
+    <string name="notif_channel_transfers">Ignite Transfers</string>
+    <string name="notif_channel_transfers_desc">Background file send/receive progress</string>
+    <string name="notif_channel_messages">Ignite Messages</string>
+    <string name="notif_channel_messages_desc">Text messages received from other devices</string>
+    <string name="notif_active_title">Ignite active</string>
+    <string name="notif_active_text">Visible as “%1$s” on the local network</string>
+    <string name="notif_receiving">Receiving %1$s</string>
+    <string name="notif_sending">Sending %1$s</string>
+    <string name="notif_sent">Sent %1$s</string>
+    <string name="notif_received">Received %1$s</string>
+    <string name="notif_failed">Transfer failed</string>
+    <string name="notif_failed_text">Error: %1$s</string>
+    <string name="notif_completed">Completed</string>
+    <string name="notif_message_from">Message from %1$s</string>
 </resources>

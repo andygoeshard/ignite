@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">Ignite</string>
+
+    <!-- Notificaciones (TransferForegroundService) -->
+    <string name="notif_channel_transfers">Transferencias Ignite</string>
+    <string name="notif_channel_transfers_desc">Progreso de envío/recepción de archivos en segundo plano</string>
+    <string name="notif_channel_messages">Mensajes Ignite</string>
+    <string name="notif_channel_messages_desc">Mensajes de texto recibidos de otros dispositivos</string>
+    <string name="notif_active_title">Ignite activo</string>
+    <string name="notif_active_text">Visible como «%1$s» en la red local</string>
+    <string name="notif_receiving">Recibiendo %1$s</string>
+    <string name="notif_sending">Enviando %1$s</string>
+    <string name="notif_sent">Enviado %1$s</string>
+    <string name="notif_received">Recibido %1$s</string>
+    <string name="notif_failed">Falló la transferencia</string>
+    <string name="notif_failed_text">Error: %1$s</string>
+    <string name="notif_completed">Completado</string>
+    <string name="notif_message_from">Mensaje de %1$s</string>
+</resources>

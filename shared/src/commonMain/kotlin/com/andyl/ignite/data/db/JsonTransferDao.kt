@@ -42,14 +42,23 @@ class JsonTransferDao(
     private val mutex = Mutex()
     private val rows = MutableStateFlow(load())
 
-    override suspend fun upsert(entity: TransferEntity) = mutex.withLock {
+    override suspend fun upsert(entity: TransferEntity): Long = mutex.withLock {
         val current = rows.value.toMutableList()
-        current.removeAll { it.id == entity.id }
-        // id nuevo: max+1 (autoGenerate manual)
+        // update real: mismo id → reemplaza, SIN generar id nuevo.
+        if (entity.id != 0L && current.any { it.id == entity.id }) {
+            current.replaceAll { if (it.id == entity.id) entity else it }
+            replaceSorted(current, forcePersist = entity.status != "IN_PROGRESS")
+            return entity.id
+        }
+        // insert nuevo: respeta id explícito o genera max+1.
+        // OJO: llamar upsert con id=0 en cada tick de progreso creaba una fila
+        // nueva por porcentaje. Los callers deben reusar el id devuelto.
         val newId = if (entity.id == 0L) (current.maxOfOrNull { it.id } ?: 0L) + 1 else entity.id
+        current.removeAll { it.id == newId }
         current.add(entity.copy(id = newId))
         // Los ticks de progreso se coalescan; todo estado terminal persiste ya.
         replaceSorted(current, forcePersist = entity.status != "IN_PROGRESS")
+        newId
     }
 
     override fun observeAll(): Flow<List<TransferEntity>> = rows.asStateFlow()
@@ -105,7 +114,32 @@ class JsonTransferDao(
         readRaw()?.takeIf { it.isNotBlank() }
             ?.let { raw -> json.decodeFromString<List<TransferRow>>(raw).map { it.toEntity() } }
             .orEmpty()
-    }.getOrDefault(emptyList())
+    }.getOrDefault(emptyList()).let { compactLegacyDuplicates(it) }
+
+    /**
+     * Migración anti-spam: versiones anteriores insertaban una fila por cada
+     * tick de progreso (mismo archivo, mismo createdAt, ids distintos).
+     * Colapsa por (fileName, direction, peerHost, createdAt) quedándose con
+     * la mejor: COMPLETED > FAILED/CANCELLED/INTERRUPTED > mayor progreso.
+     */
+    private fun compactLegacyDuplicates(list: List<TransferEntity>): List<TransferEntity> {
+        if (list.size < 2) return list.sortedByDescending { it.createdAt }
+        val grouped = list.groupBy {
+            listOf(it.fileName, it.direction, it.peerHost, it.peerName, it.createdAt.toString()).joinToString("|")
+        }
+        if (grouped.all { it.value.size == 1 }) return list.sortedByDescending { it.createdAt }
+        val rank: (String) -> Int = { status ->
+            when (status) {
+                "COMPLETED" -> 4
+                "FAILED", "CANCELLED" -> 3
+                "INTERRUPTED" -> 2
+                else -> 1
+            }
+        }
+        return grouped.values.map { group ->
+            group.maxWithOrNull(compareBy({ rank(it.status) }, { it.progress }, { it.id }))!!
+        }.sortedByDescending { it.createdAt }
+    }
 
     private companion object {
         const val MAX_ROWS = 500

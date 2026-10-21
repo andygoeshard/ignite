@@ -55,29 +55,29 @@ class TransferForegroundService : Service() {
                 startForeground(NOTIF_ID, buildIdleNotification(currentDeviceName))
             }
             ACTION_RECEIVING -> {
-                val fileName = intent.getStringExtra(EXTRA_FILE_NAME) ?: "archivo"
+                val fileName = intent.getStringExtra(EXTRA_FILE_NAME) ?: getString(R.string.notif_channel_transfers)
                 val progress = intent.getFloatExtra(EXTRA_PROGRESS, 0f)
-                startForeground(NOTIF_ID, buildProgressNotification("Recibiendo $fileName", progress, isReceiving = true))
+                startForeground(NOTIF_ID, buildProgressNotification(getString(R.string.notif_receiving, fileName), progress, isReceiving = true))
             }
             ACTION_SENDING -> {
-                val fileName = intent.getStringExtra(EXTRA_FILE_NAME) ?: "archivo"
+                val fileName = intent.getStringExtra(EXTRA_FILE_NAME) ?: getString(R.string.notif_channel_transfers)
                 val progress = intent.getFloatExtra(EXTRA_PROGRESS, 0f)
-                startForeground(NOTIF_ID, buildProgressNotification("Enviando $fileName", progress, isReceiving = false))
+                startForeground(NOTIF_ID, buildProgressNotification(getString(R.string.notif_sending, fileName), progress, isReceiving = false))
             }
             ACTION_COMPLETED -> {
-                val fileName = intent.getStringExtra(EXTRA_FILE_NAME) ?: "archivo"
+                val fileName = intent.getStringExtra(EXTRA_FILE_NAME) ?: getString(R.string.notif_channel_transfers)
                 val isSending = intent.getBooleanExtra(EXTRA_IS_SENDING, false)
-                val text = if (isSending) "Enviado $fileName" else "Recibido $fileName"
+                val text = if (isSending) getString(R.string.notif_sent, fileName) else getString(R.string.notif_received, fileName)
                 startForeground(NOTIF_ID, buildCompletedNotification(text))
-                // Vuelve a idle después de 3s
+                // Back to idle after 3s
                 scope.launch {
                     delay(3000)
                     startForeground(NOTIF_ID, buildIdleNotification(currentDeviceName))
                 }
             }
             ACTION_FAILED -> {
-                val fileName = intent.getStringExtra(EXTRA_FILE_NAME) ?: "archivo"
-                startForeground(NOTIF_ID, buildFailedNotification("Error: $fileName"))
+                val fileName = intent.getStringExtra(EXTRA_FILE_NAME) ?: getString(R.string.notif_channel_transfers)
+                startForeground(NOTIF_ID, buildFailedNotification(getString(R.string.notif_failed_text, fileName)))
                 scope.launch {
                     delay(3000)
                     startForeground(NOTIF_ID, buildIdleNotification(currentDeviceName))
@@ -114,10 +114,10 @@ class TransferForegroundService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "Transferencias Ignite",
+                getString(R.string.notif_channel_transfers),
                 NotificationManager.IMPORTANCE_LOW,
             ).apply {
-                description = "Progreso de envío/recepción de archivos en segundo plano"
+                description = getString(R.string.notif_channel_transfers_desc)
                 setShowBadge(false)
             }
             val nm = getSystemService(NotificationManager::class.java)
@@ -129,10 +129,10 @@ class TransferForegroundService : Service() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             val channel = NotificationChannel(
                 CHANNEL_MESSAGES,
-                "Mensajes Ignite",
+                getString(R.string.notif_channel_messages),
                 NotificationManager.IMPORTANCE_HIGH,
             ).apply {
-                description = "Mensajes de texto recibidos de otros dispositivos"
+                description = getString(R.string.notif_channel_messages_desc)
                 enableVibration(true)
                 vibrationPattern = longArrayOf(0, 200, 100, 200)
             }
@@ -144,8 +144,8 @@ class TransferForegroundService : Service() {
     private fun buildIdleNotification(deviceName: String): Notification {
         val pendingIntent = pendingMainIntent()
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("Ignite activo")
-            .setContentText("Visible como «$deviceName» en la red local")
+            .setContentTitle(getString(R.string.notif_active_title))
+            .setContentText(getString(R.string.notif_active_text, deviceName))
             .setSmallIcon(android.R.drawable.stat_sys_download_done)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -171,7 +171,7 @@ class TransferForegroundService : Service() {
         val pendingIntent = pendingMainIntent()
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(text)
-            .setContentText("Completado")
+            .setContentText(getString(R.string.notif_completed))
             .setSmallIcon(android.R.drawable.stat_sys_download_done)
             .setOngoing(false)
             .setOnlyAlertOnce(true)
@@ -184,7 +184,7 @@ class TransferForegroundService : Service() {
         val pendingIntent = pendingMainIntent()
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(text)
-            .setContentText("Falló la transferencia")
+            .setContentText(getString(R.string.notif_failed))
             .setSmallIcon(android.R.drawable.stat_notify_error)
             .setOngoing(false)
             .setOnlyAlertOnce(true)
@@ -197,7 +197,7 @@ class TransferForegroundService : Service() {
         val snippet = if (text.length > 200) text.take(200) + "…" else text
         val pendingIntent = pendingMainIntent()
         val notification = NotificationCompat.Builder(this, CHANNEL_MESSAGES)
-            .setContentTitle("Mensaje de $senderName")
+            .setContentTitle(getString(R.string.notif_message_from, senderName))
             .setContentText(snippet)
             .setStyle(NotificationCompat.BigTextStyle().bigText(snippet))
             .setSmallIcon(android.R.drawable.stat_notify_chat)

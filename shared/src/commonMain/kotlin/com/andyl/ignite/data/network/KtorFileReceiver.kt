@@ -499,10 +499,13 @@ class KtorFileReceiver(
                 }
 
                 activeReceivingUploadId = uploadId
+                var recordIdHolder: Long? = null
                 try {
                     runCatching {
                         val channel = call.receiveChannel()
-                        savedFile = receiveFile(channel, requestedName, peer, totalBytes, offset, expectedSha, uploadId, peerDeviceId, relativePath)
+                        savedFile = receiveFile(channel, requestedName, peer, totalBytes, offset, expectedSha, uploadId, peerDeviceId, relativePath) {
+                            recordIdHolder = it
+                        }
                     }.onFailure { error ->
                         val name = savedFile?.name ?: requestedName ?: "archivo"
                         println("[Ignite][RCV] recepción falló '$name': ${error::class.simpleName}: ${error.message}")
@@ -510,19 +513,25 @@ class KtorFileReceiver(
                         // No borrar archivo parcial si es por corte de red: dejar para reanudación
                         val isResumeCandidate = error.message?.contains("SHA") == false
                         if (!isResumeCandidate) savedFile?.delete()
-                        repository.upsert(
-                            Transfer(
-                                id = 0,
-                                fileName = name,
-                                sizeBytes = 0,
-                                direction = Transfer.Direction.RECEIVED,
-                                peerName = peer,
-                                peerHost = peer,
-                                status = Transfer.Status.FAILED,
-                                progress = 0f,
-                                createdAt = System.currentTimeMillis(),
-                            ),
-                        )
+                        // receiveFile ya marcó su propia fila como FAILED con el
+                        // mismo id: no crear otra fila (era el spam de fallidos).
+                        // Solo inserta si falló antes de crear el registro.
+                        val existingId = recordIdHolder
+                        if (existingId == null) {
+                            repository.upsert(
+                                Transfer(
+                                    id = 0,
+                                    fileName = name,
+                                    sizeBytes = totalBytes,
+                                    direction = Transfer.Direction.RECEIVED,
+                                    peerName = peerDeviceName ?: peer,
+                                    peerHost = peer,
+                                    status = Transfer.Status.FAILED,
+                                    progress = 0f,
+                                    createdAt = System.currentTimeMillis(),
+                                ),
+                            )
+                        }
                         _incomingEvents.tryEmit(IncomingEvent.Failed(name, peer, error.message, peerDeviceId))
                         // Re-lanzar solo si no hemos respondido ya
                         if (call.response.status() == null) throw error else return@post
@@ -550,6 +559,7 @@ class KtorFileReceiver(
         transferId: String,
         peerDeviceId: String? = null,
         relativePath: String? = null,
+        onRecordId: ((Long) -> Unit)? = null,
     ): File {
         val fileName = requestedName
             ?: "received_${System.currentTimeMillis()}"
@@ -589,7 +599,9 @@ class KtorFileReceiver(
             progress = if (offset > 0 && totalBytes > 0) (offset.toFloat() / totalBytes).coerceIn(0f, 1f) else 0f,
             createdAt = System.currentTimeMillis(),
         )
-        repository.upsert(record)
+        // Una sola fila por recepción: todos los updates reusan este id.
+        val recordId = repository.upsert(record)
+        onRecordId?.invoke(recordId)
         _incomingEvents.tryEmit(IncomingEvent.Started(fileName, peer, totalBytes, peerDeviceId))
         println("[Ignite][RCV] recibiendo '$fileName' → ${target.absolutePath} (offset=$offset total=${totalBytes / 1024 / 1024}MB)")
         val t0 = System.currentTimeMillis()
@@ -634,7 +646,7 @@ class KtorFileReceiver(
                 }
                 if (fraction - lastEmitted >= PROGRESS_STEP) {
                     lastEmitted = fraction
-                    repository.upsert(record.copy(progress = fraction))
+                    repository.upsert(record.copy(id = recordId, progress = fraction))
                     _incomingEvents.tryEmit(
                         IncomingEvent.Progress(fileName, peer, received, totalBytes, fraction, peerDeviceId),
                     )
@@ -653,7 +665,7 @@ class KtorFileReceiver(
         val expectedRemaining = totalBytes - offset
         if (totalBytes > 0 && received < expectedRemaining) {
             println("[Ignite][RCV] STREAM CORTADO '$fileName': $received/${expectedRemaining} bytes (faltan ${(expectedRemaining - received) / 1024 / 1024}MB)")
-            repository.upsert(record.copy(status = Transfer.Status.FAILED, progress = 0f))
+            repository.upsert(record.copy(id = recordId, status = Transfer.Status.FAILED, progress = 0f))
             _incomingEvents.tryEmit(
                 IncomingEvent.Failed(fileName, peer, "Conexión cortada a ${received * 100 / expectedRemaining}% — se reanuda al reintentar", peerDeviceId),
             )
@@ -667,7 +679,7 @@ class KtorFileReceiver(
             if (!actual.equals(expectedSha256, ignoreCase = true)) {
                 println("[Ignite][RCV] SHA-256 MISMATCH '$fileName': esperado=${expectedSha256.take(12)}… real=${actual.take(12)}…")
                 target.delete()
-                repository.upsert(record.copy(status = Transfer.Status.FAILED, progress = 0f))
+                repository.upsert(record.copy(id = recordId, status = Transfer.Status.FAILED, progress = 0f))
                 _incomingEvents.tryEmit(IncomingEvent.Failed(fileName, peer, "SHA-256 mismatch: esperado $expectedSha256, recibido $actual", peerDeviceId))
                 throw IllegalStateException("SHA-256 verification failed")
             }
@@ -678,7 +690,7 @@ class KtorFileReceiver(
         println("[Ignite][RCV] '$fileName' COMPLETADO y guardado en ${target.absolutePath}")
 
         repository.upsert(
-            record.copy(sizeBytes = received, status = Transfer.Status.COMPLETED, progress = 1f),
+            record.copy(id = recordId, sizeBytes = received, status = Transfer.Status.COMPLETED, progress = 1f),
         )
         _incomingEvents.tryEmit(IncomingEvent.Completed(fileName, peer, target.absolutePath, received, peerDeviceId, sha256 = actualSha256))
         // Cleanup pending map

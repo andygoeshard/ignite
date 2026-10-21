@@ -9,7 +9,7 @@ import kotlinx.coroutines.flow.flowOf
  * native storage backend is added.
  */
 class NoopTransferDao : TransferDao {
-    override suspend fun upsert(entity: TransferEntity) = Unit
+    override suspend fun upsert(entity: TransferEntity): Long = entity.id
     override fun observeAll(): Flow<List<TransferEntity>> = flowOf(emptyList())
     override suspend fun deleteById(id: Long) = Unit
     override suspend fun clearAll() = Unit

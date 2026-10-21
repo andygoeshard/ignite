@@ -19,12 +19,12 @@ internal fun formatRelativeTime(timestamp: Long, now: Long = System.currentTimeM
     val hours = minutes / 60
     val days = hours / 24
     return when {
-        minutes < 1 -> "recién"
-        minutes == 1L -> "hace 1 min"
-        hours < 1 -> "hace $minutes min"
-        hours == 1L -> "hace 1 hora"
-        days < 1 -> "hace $hours horas"
-        days == 1L -> "ayer"
-        else -> "hace $days días"
+        minutes < 1 -> "just now"
+        minutes == 1L -> "1 min ago"
+        hours < 1 -> "$minutes min ago"
+        hours == 1L -> "1 hour ago"
+        days < 1 -> "$hours hours ago"
+        days == 1L -> "yesterday"
+        else -> "$days days ago"
     }
 }

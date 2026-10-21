@@ -62,16 +62,16 @@ sealed class TransferError(open val detail: String?) {
     /** Mensaje accionable para mostrar al usuario, nombrando al peer. */
     fun userMessage(peerName: String): String = when (this) {
         is PinRejected ->
-            "PIN incorrecto o solicitud rechazada por $peerName. Pedile el PIN actual y volvé a enviar."
+            "Incorrect PIN or request rejected by $peerName. Ask for the current PIN and try again."
         is Busy ->
-            "$peerName está atendiendo otra solicitud. Esperá que termine y volvé a enviar."
+            "$peerName is busy with another request. Wait for it to finish and try again."
         is Unreachable ->
-            "No se pudo conectar con $peerName. Revisá que Ignite esté abierto allá, en la misma red Wi-Fi y sin bloqueo de firewall."
+            "Could not connect to $peerName. Make sure Ignite is open there, on the same Wi-Fi network and not blocked by a firewall."
         is Timeout ->
-            "$peerName no respondió a tiempo. Reintentá el envío."
+            "$peerName did not respond in time. Try sending again."
         is ConnectionLost ->
-            "Se cortó la conexión con $peerName a mitad del archivo. Reintentá cuando vuelva la red."
+            "Connection to $peerName was lost mid-transfer. Try again when the network is back."
         is Unexpected ->
-            "No se pudo enviar a $peerName${detail?.let { ": $it" }.orEmpty()}"
+            "Could not send to $peerName${detail?.let { ": $it" }.orEmpty()}"
     }
 }

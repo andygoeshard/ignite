@@ -15,7 +15,7 @@ class RoomTransferRepository(
     override fun observeTransfers(): Flow<List<Transfer>> =
         dao.observeAll().map { list -> list.map { it.toDomain() } }
 
-    override suspend fun upsert(transfer: Transfer) = dao.upsert(transfer.toEntity())
+    override suspend fun upsert(transfer: Transfer): Long = dao.upsert(transfer.toEntity())
 
     override suspend fun delete(id: Long) = dao.deleteById(id)
 
