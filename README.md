@@ -166,6 +166,12 @@ y lógica del ViewModel (aprobaciones diferidas, olvidar dispositivo, reanudaci�
 
 ---
 
+## 📦 Publicación Android
+
+Ver [`docs/playstore.md`](./docs/playstore.md) para la firma del AAB, la upload
+key, los assets de tienda y el checklist de Play Console. La política de
+privacidad base está en [`docs/privacy-policy.md`](./docs/privacy-policy.md).
+
 ## 🗺️ Roadmap
 
 - [x] 📁 Enviar carpetas completas con estructura preservada

@@ -97,6 +97,10 @@ class KtorFileReceiver(
      *  de red no vuelve a preguntar: ya dijiste que sí a este archivo. */
     private val recentlyApproved = mutableMapOf<String, Long>()
 
+    /** Intentos de PIN fallidos por host, para cortar fuerza bruta en la LAN. */
+    private class PinFailures(var count: Int, val firstAt: Long)
+    private val pinFailures = mutableMapOf<String, PinFailures>()
+
     /** Miniaturas por uploadId (llegan ANTES del /upload, para el diálogo). */
     private class PreviewEntry(val bytes: ByteArray) {
         val at: Long = System.currentTimeMillis()
@@ -126,6 +130,37 @@ class KtorFileReceiver(
     private fun markApproved(uploadId: String) = synchronized(recentlyApproved) {
         recentlyApproved[uploadId] = System.currentTimeMillis()
         Unit
+    }
+
+    /**
+     * Valida el PIN con un límite simple por host: después de
+     * [MAX_PIN_FAILURES] intentos fallidos dentro de [PIN_FAILURE_WINDOW_MS]
+     * rechaza sin consultar el PIN real. Evita fuerza bruta desde la LAN.
+     */
+    private fun validatePin(remoteHost: String, pin: String?): Boolean {
+        val now = System.currentTimeMillis()
+        synchronized(pinFailures) {
+            val failure = pinFailures[remoteHost]
+            if (failure != null && now - failure.firstAt > PIN_FAILURE_WINDOW_MS) {
+                pinFailures.remove(remoteHost)
+            } else if (failure != null && failure.count >= MAX_PIN_FAILURES) {
+                return false
+            }
+        }
+        val ok = pairingManager.validate(pin)
+        synchronized(pinFailures) {
+            if (ok) {
+                pinFailures.remove(remoteHost)
+            } else {
+                val current = pinFailures[remoteHost]
+                if (current == null || now - current.firstAt > PIN_FAILURE_WINDOW_MS) {
+                    pinFailures[remoteHost] = PinFailures(1, now)
+                } else {
+                    current.count++
+                }
+            }
+        }
+        return ok
     }
 
     private fun pruneCompleted() {
@@ -245,26 +280,26 @@ class KtorFileReceiver(
                 }
                 // PIN check also for status
                 val pin = call.request.header(HEADER_PIN) ?: call.request.queryParameters["pin"]
-                if (!pairingManager.validate(pin)) {
+                if (!validatePin(call.request.local.remoteHost, pin)) {
                     call.respond(HttpStatusCode.Unauthorized, "Invalid PIN")
                     return@get
                 }
-                val target = File(storage.receiveDir(), fileName)
+                val target = safeFileName(File(storage.receiveDir()), fileName)
+                if (target == null) {
+                    call.respond(HttpStatusCode.BadRequest, "invalid fileName")
+                    return@get
+                }
                 val existing = if (target.exists()) target.length() else 0L
                 call.response.header(HEADER_OFFSET, existing.toString())
-                val json = """{"fileName":"$fileName","offset":$existing}"""
+                val json = """{"fileName":"${fileName.replace("\"", "\\\"")}","offset":$existing}"""
                 call.respondText(json, io.ktor.http.ContentType.Application.Json)
-            }
-            get("/pin") {
-                // Debug helper - in production remove; shows that server is up
-                call.respondText("""{"requiresPin":true}""", io.ktor.http.ContentType.Application.Json)
             }
             post("/pair") {
                 // Handshake bidireccional: valida el PIN, guarda al emisor como
                 // confiable (AUTO) y devuelve identidad propia para que el otro
                 // lado también confíe. Emparejar desde UN dispositivo alcanza.
                 val pin = call.request.header(HEADER_PIN) ?: call.request.queryParameters["pin"]
-                if (!pairingManager.validate(pin)) {
+                if (!validatePin(call.request.local.remoteHost, pin)) {
                     call.respond(HttpStatusCode.Unauthorized, "Invalid PIN")
                     return@post
                 }
@@ -303,7 +338,7 @@ class KtorFileReceiver(
                 // Miniatura para el diálogo de aprobación: el emisor la manda
                 // justo antes del /upload. Best-effort en ambos lados.
                 val pin = call.request.header(HEADER_PIN) ?: call.request.queryParameters["pin"]
-                if (!pairingManager.validate(pin)) {
+                if (!validatePin(call.request.local.remoteHost, pin)) {
                     call.respond(HttpStatusCode.Unauthorized, "Invalid PIN")
                     return@post
                 }
@@ -338,7 +373,7 @@ class KtorFileReceiver(
             // Sin approval: el texto aparece directo como banner en el receptor.
             post("/message") {
                 val pin = call.request.header(HEADER_PIN) ?: call.request.queryParameters["pin"]
-                if (!pairingManager.validate(pin)) {
+                if (!validatePin(call.request.local.remoteHost, pin)) {
                     call.respond(HttpStatusCode.Unauthorized, "Invalid PIN")
                     return@post
                 }
@@ -368,7 +403,7 @@ class KtorFileReceiver(
             // Clipboard sync (Fase 3): contenido del clipboard de un par.
             post("/clipboard") {
                 val pin = call.request.header(HEADER_PIN) ?: call.request.queryParameters["pin"]
-                if (!pairingManager.validate(pin)) {
+                if (!validatePin(call.request.local.remoteHost, pin)) {
                     call.respond(HttpStatusCode.Unauthorized, "Invalid PIN")
                     return@post
                 }
@@ -398,7 +433,7 @@ class KtorFileReceiver(
             post("/upload") {
                 // 1) PIN validation
                 val pin = call.request.header(HEADER_PIN) ?: call.request.queryParameters["pin"]
-                if (!pairingManager.validate(pin)) {
+                if (!validatePin(call.request.local.remoteHost, pin)) {
                     call.respond(HttpStatusCode.Unauthorized, "Invalid PIN - mostrar el código en pantalla del receptor")
                     return@post
                 }
@@ -413,6 +448,15 @@ class KtorFileReceiver(
                 val peerDeviceId = call.request.header(HEADER_DEVICE_ID)?.takeIf { it.isNotBlank() }
                 val peerDeviceName = call.request.header(HEADER_DEVICE_NAME)?.takeIf { it.isNotBlank() }
                 val relativePath = call.request.header(HEADER_RELATIVE_PATH)?.takeIf { it.isNotBlank() }
+                val receiveDir = File(storage.receiveDir())
+                if (requestedName != null && safeFileName(receiveDir, requestedName) == null) {
+                    call.respond(HttpStatusCode.BadRequest, "invalid fileName")
+                    return@post
+                }
+                if (relativePath != null && safeRelativePath(receiveDir, relativePath) == null) {
+                    call.respond(HttpStatusCode.BadRequest, "invalid relative path")
+                    return@post
+                }
                 println(
                     "[Ignite][RCV] /upload de $peer (${peerDeviceName ?: "?"}): name=${requestedName ?: "?"} total=${totalBytes / 1024 / 1024}MB " +
                         "offset=$offset sha=${expectedSha?.take(12)}… contentLength=${call.request.headers[HttpHeaders.ContentLength]}",
@@ -421,9 +465,8 @@ class KtorFileReceiver(
 
                 // 2) Storage space check (before writing)
                 if (totalBytes > 0) {
-                    val dir = File(storage.receiveDir())
-                    dir.mkdirs()
-                    val usable = dir.usableSpace
+                    receiveDir.mkdirs()
+                    val usable = receiveDir.usableSpace
                     if (usable in 1 until totalBytes) {
                         call.respond(HttpStatusCode.InsufficientStorage, "Sin espacio: ${usable / 1024 / 1024}MB libres, necesitas ${totalBytes / 1024 / 1024}MB")
                         return@post
@@ -561,16 +604,19 @@ class KtorFileReceiver(
         relativePath: String? = null,
         onRecordId: ((Long) -> Unit)? = null,
     ): File {
-        val fileName = requestedName
+        val receiveDir = File(storage.receiveDir())
+        val safeName = safeFileName(receiveDir, requestedName)?.name
             ?: "received_${System.currentTimeMillis()}"
-        // If relativePath is set (folder send), preserve the directory structure
+        // If relativePath is set (folder send), preserve the directory structure.
+        // Both paths are validated/canonicalized to prevent escaping receiveDir.
         val baseTarget = if (!relativePath.isNullOrBlank()) {
-            val dir = File(storage.receiveDir(), File(relativePath).parent ?: "")
-            dir.mkdirs()
-            File(storage.receiveDir(), relativePath)
+            safeRelativePath(receiveDir, relativePath)
+                ?: throw IllegalArgumentException("invalid relative path")
         } else {
-            File(storage.receiveDir(), fileName)
+            safeFileName(receiveDir, safeName)
+                ?: throw IllegalArgumentException("invalid file name")
         }
+        val fileName = baseTarget.name
         // For resumption we must use deterministic target, not uniqueTarget with (1)
         val target = if (offset > 0) baseTarget else uniqueTarget(baseTarget)
         target.parentFile?.mkdirs()
@@ -735,6 +781,10 @@ class KtorFileReceiver(
         /** Tope de una miniatura individual y de la caché completa. */
         const val MAX_PREVIEW_BYTES = 256 * 1024
         const val MAX_PENDING_PREVIEWS = 8
+
+        /** Fuerza bruta de PIN: 10 fallos por host cada 10 minutos. */
+        const val MAX_PIN_FAILURES = 10
+        const val PIN_FAILURE_WINDOW_MS = 10 * 60_000L
         const val HEADER_PIN = "X-Ignite-Pin"
         const val HEADER_SHA256 = "X-Ignite-Sha256"
         const val HEADER_OFFSET = "X-Ignite-Offset"

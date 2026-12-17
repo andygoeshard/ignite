@@ -1,9 +1,7 @@
 package com.andyl.ignite
 
 import android.Manifest
-import android.content.Context
 import android.content.pm.PackageManager
-import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -13,8 +11,18 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import com.andyl.ignite.data.db.AndroidContextHolder
 import com.andyl.ignite.di.initKoin
+import com.andyl.ignite.domain.ReceiverController
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.launch
+import org.koin.core.context.GlobalContext
 
 class MainActivity : ComponentActivity() {
+
+    private val activityScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -27,8 +35,8 @@ class MainActivity : ComponentActivity() {
         // IgniteApplication ya inicializó Koin; runCatching hace idempotente el segundo init.
         AndroidContextHolder.context = applicationContext
         initKoin()
-        acquireMulticastLock()
         ensureNotificationPermissionAndStartService()
+        observeReceiverPower()
 
         setContent {
             App()
@@ -36,6 +44,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        activityScope.cancel()
         // No detenemos el servicio aquí: debe sobrevivir si hay transferencias
         // activas. El sistema lo matará si hace falta. Si se quiere stop
         // explícito al salir, descomentar la línea de abajo.
@@ -57,18 +66,32 @@ class MainActivity : ComponentActivity() {
     private fun startTransferService() {
         // Si está pausado (⏻), no hay notificación: ReceiverController manda.
         val controller = runCatching {
-            org.koin.core.context.GlobalContext.get().get<com.andyl.ignite.domain.ReceiverController>()
+            GlobalContext.get().get<ReceiverController>()
         }.getOrNull()
         if (controller?.active?.value == false) return
         // El nombre real se actualizará cuando HomeViewModel llame a notifier.onIdle()
         TransferForegroundService.start(this)
     }
 
-    private fun acquireMulticastLock() {
-        val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
-        val lock = wifi.createMulticastLock("ignite-discovery").apply {
-            setReferenceCounted(true)
+    /**
+     * Arranca/detiene el FGS desde una Activity visible: Android 12+ restringe
+     * iniciar foreground services desde background y Play exige que el uso sea
+     * iniciado por el usuario. La primera emisión la maneja
+     * [ensureNotificationPermissionAndStartService] para respetar el flujo de
+     * permiso de notificaciones.
+     */
+    private fun observeReceiverPower() {
+        activityScope.launch {
+            val controller = runCatching {
+                GlobalContext.get().get<ReceiverController>()
+            }.getOrNull() ?: return@launch
+            controller.active.drop(1).collect { active ->
+                if (active) {
+                    TransferForegroundService.start(this@MainActivity)
+                } else {
+                    TransferForegroundService.stop(this@MainActivity)
+                }
+            }
         }
-        lock.acquire()
     }
 }

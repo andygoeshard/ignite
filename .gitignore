@@ -27,6 +27,16 @@ xcuserdata
 # Room schema export (exportSchema = false por ahora)
 shared/schemas/
 
+# Firma (NUNCA versionar)
+*.jks
+*.keystore
+*.p12
+keystore.properties
+.signing/
+
+# Artefactos de release generados localmente
+/androidApp/release/
+
 # Logs y dumps
 *.log
 *.hprof

@@ -99,10 +99,13 @@ class TransferForegroundService : Service() {
     }
 
     override fun onDestroy() {
-        // Parada limpia del server: evita puerto zombie.
-        scope.launch(Dispatchers.IO) {
-            runCatching { GlobalContext.getOrNull()?.get<FileReceiver>()?.stop() }
-            runCatching { GlobalContext.getOrNull()?.get<DeviceDiscovery>()?.stop() }
+        // Parada limpia del server: evita puerto zombie. runBlocking es aceptable
+        // acá: stop() tiene bounded timeout (~1.5s) y el servicio ya está muriendo.
+        runCatching {
+            kotlinx.coroutines.runBlocking {
+                runCatching { GlobalContext.getOrNull()?.get<FileReceiver>()?.stop() }
+                runCatching { GlobalContext.getOrNull()?.get<DeviceDiscovery>()?.stop() }
+            }
         }
         scope.cancel()
         super.onDestroy()

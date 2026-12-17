@@ -91,8 +91,6 @@ kotlin {
             implementation(libs.zxing.core)
         }
         androidMain.dependencies {
-            implementation(libs.compose.uiTooling)
-            implementation(libs.compose.uiToolingPreview)
             implementation(libs.ktor.client.okhttp)
             implementation(libs.ktor.server.cio)
             implementation(libs.zxing.core)
@@ -103,6 +101,7 @@ kotlin {
 }
 
 dependencies {
-    androidRuntimeClasspath(libs.compose.uiTooling)
+    // Compose tooling/PreviewActivity solo debe existir en variantes debug.
+    // El androidApp lo agrega con debugImplementation.
     add("kspAndroid", libs.room.compiler)
 }
