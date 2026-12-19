@@ -36,6 +36,7 @@ keystore.properties
 
 # Artefactos de release generados localmente
 /androidApp/release/
+/release/
 
 # Logs y dumps
 *.log

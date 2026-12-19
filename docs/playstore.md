@@ -55,8 +55,8 @@ Al crear la app en Play Console:
 
 ### Versionado
 
-- `versionCode` actual: `3` (`androidApp/build.gradle.kts`).
-- `versionName` actual: `1.5.0`.
+- `versionCode` actual: `4` (`androidApp/build.gradle.kts`).
+- `versionName` actual: `1.5.1`.
 - Cada AAB subido a Play debe tener un `versionCode` **mayor** al último
   aceptado. No reutilizar códigos.
 

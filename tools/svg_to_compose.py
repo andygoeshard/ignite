@@ -243,6 +243,58 @@ PATH_RE = re.compile(r"<path\b[^>]*?>", re.S)
 D_RE = re.compile(r'\bd\s*=\s*"([^"]*)"')
 STYLE_FILL_RE = re.compile(r"fill\s*:\s*#([0-9a-fA-F]{6})")
 ATTR_FILL_RE = re.compile(r'\bfill\s*=\s*"#([0-9a-fA-F]{6})"')
+FILL_URL_RE = re.compile(r'\bfill\s*=\s*"url\(#([^)]+)\)"')
+LINEAR_GRADIENT_RE = re.compile(
+    r'<linearGradient\b([^>]*)>(.*?)</linearGradient>', re.S)
+GRADIENT_ID_RE = re.compile(r'\bid\s*=\s*"([^"]+)"')
+STOP_TAG_RE = re.compile(r'<stop\b[^>]*?>', re.S)
+STOP_COLOR_RE = re.compile(r'\bstop-color\s*=\s*"#([0-9a-fA-F]{6})"')
+GRAD_COORD_RE = re.compile(r'\b(x1|y1|x2|y2)\s*=\s*"([^"]+)"')
+
+
+def parse_gradients(text):
+    """Extrae linearGradient simples -> id: (light_hex, dark_hex, start, end)."""
+    gradients = {}
+    for m in LINEAR_GRADIENT_RE.finditer(text):
+        attrs, body = m.group(1), m.group(2)
+        idm = GRADIENT_ID_RE.search(attrs)
+        if not idm:
+            continue
+        coords = {}
+        for cm in GRAD_COORD_RE.finditer(attrs):
+            raw = cm.group(2).strip()
+            if raw.endswith("%"):
+                continue
+            try:
+                coords[cm.group(1)] = float(raw)
+            except ValueError:
+                pass
+        stops = []
+        for sm in STOP_TAG_RE.finditer(body):
+            tag = sm.group(0)
+            cm = STOP_COLOR_RE.search(tag)
+            if not cm:
+                continue
+            off = 0.0
+            om = re.search(r'\boffset\s*=\s*"([^"]+)"', tag)
+            if om:
+                raw = om.group(1).strip()
+                try:
+                    off = float(raw.rstrip("%"))
+                    if raw.endswith("%"):
+                        off /= 100.0
+                except ValueError:
+                    pass
+            stops.append((off, cm.group(1).upper()))
+        if not stops:
+            continue
+        stops.sort(key=lambda s: s[0])
+        light = stops[0][1]
+        dark = stops[-1][1]
+        start = (coords.get("x1", 0.0), coords.get("y1", 0.0))
+        end = (coords.get("x2", 0.0), coords.get("y2", 0.0))
+        gradients[idm.group(1)] = (light, dark, start, end)
+    return gradients
 
 
 def fmt(v):
@@ -416,8 +468,6 @@ private fun DrawScope.drawFlame(top: Color, breathe: Float, sweepY: Float?) {
     val s = minOf(size.width / VIEW_W, size.height / VIEW_H)
     val dx = (size.width - VIEW_W * s) / 2f
     val dy = (size.height - VIEW_H * s) / 2f
-    // Borde fino que cierra las micro-grietas entre capas del trazado
-    val seamFix = SEAM_FIX_PX * VIEW_H / size.height.coerceAtLeast(1f)
     val brush = Brush.linearGradient(
         0f to top,
         1f to GRAD_BOTTOM,
@@ -436,9 +486,7 @@ private fun DrawScope.drawFlame(top: Color, breathe: Float, sweepY: Float?) {
         scale(kx, ky, pivot = Offset.Zero)
     }) {
         for (i in CACHE.indices) {
-            val p = CACHE[i]
-            drawPath(p, brush)
-            drawPath(p, brush, style = Stroke(width = seamFix))
+            drawPath(CACHE[i], brush)
         }
         if (sweepY != null) {
             val half = VIEW_H * 0.16f
@@ -515,9 +563,8 @@ def gradient_params(kept, vw, vh):
     return light_hex, dark_hex, start, end
 
 
-def gradient_brush_kotlin(kept, vw, vh):
+def gradient_brush_kotlin(light_hex, dark_hex, start, end):
     """Emite las constantes GRAD_* usadas por el tail animado."""
-    light_hex, dark_hex, start, end = gradient_params(kept, vw, vh)
     hot_hex = "".join(
         "%02X" % min(255, round(int(light_hex[k:k + 2], 16) * 0.7 + 255 * 0.3))
         for k in (0, 2, 4)
@@ -589,6 +636,7 @@ def main():
     args = ap.parse_args()
 
     text = Path(args.input).read_text(encoding="utf-8")
+    gradients = parse_gradients(text)
 
     vw, vh = 100.0, 100.0
     vb = VB_RE.search(text)
@@ -598,28 +646,50 @@ def main():
             vw, vh = n[2] - n[0], n[3] - n[1]
 
     kept, svg_cmds, skipped_white, skipped_empty = [], [], 0, 0
+    used_gradient_id = None
     for m in PATH_RE.finditer(text):
         el = m.group(0)
         dm = D_RE.search(el)
         if not dm or not dm.group(1).strip():
             skipped_empty += 1
             continue
-        fm = STYLE_FILL_RE.search(el) or ATTR_FILL_RE.search(el)
-        fill = fm.group(1).upper() if fm else "000000"
-        rgb = [int(fill[k:k + 2], 16) for k in (0, 2, 4)]
-        if min(rgb) >= args.white_threshold:
-            skipped_white += 1
-            continue
+        gm = FILL_URL_RE.search(el)
+        if gm:
+            gradient_id = gm.group(1)
+            fill = None
+        else:
+            gradient_id = None
+            fm = STYLE_FILL_RE.search(el) or ATTR_FILL_RE.search(el)
+            fill = fm.group(1).upper() if fm else "000000"
+            rgb = [int(fill[k:k + 2], 16) for k in (0, 2, 4)]
+            if min(rgb) >= args.white_threshold:
+                skipped_white += 1
+                continue
         try:
             cmds = parse_path(dm.group(1))
             ops = to_ops(cmds)
         except ValueError as e:
-            sys.exit("ERROR en path #%s: %s" % (fill, e))
+            sys.exit("ERROR en path #%s: %s" % (fill or gradient_id, e))
         if len(ops) < 4:
             skipped_empty += 1
             continue
-        kept.append((ops, fill))
+        kept.append((ops, fill or "000000"))
         svg_cmds.append((cmds, fill))
+        if gradient_id:
+            used_gradient_id = gradient_id
+
+    parsed_grad = gradients.get(used_gradient_id) if used_gradient_id else None
+    use_gradient = (not args.no_gradient) and (len(kept) >= 2 or parsed_grad is not None)
+    if parsed_grad is not None:
+        light_hex, dark_hex, start, end = parsed_grad
+        # En modo gradiente el color por path no se usa; ponemos el claro para
+        # que --no-gradient y el SVG de salida tengan un color razonable.
+        kept = [(ops, light_hex) for ops, _ in kept]
+    elif kept:
+        light_hex, dark_hex, start, end = gradient_params(kept, vw, vh)
+    else:
+        light_hex, dark_hex = "000000", "000000"
+        start, end = (0.0, 0.0), (vw, vh)
 
     L = []
     w = L.append
@@ -650,11 +720,14 @@ def main():
         "androidx.compose.ui.unit.Dp",
         "androidx.compose.ui.unit.dp",
     ):
+        if use_gradient and imp == "androidx.compose.ui.graphics.drawscope.Stroke":
+            continue
         w("import %s" % imp)
     w("")
     w("private const val VIEW_W = %sf" % fmt(vw))
     w("private const val VIEW_H = %sf" % fmt(vh))
-    w(SEAM_FIX_CONST)
+    if not use_gradient:
+        w(SEAM_FIX_CONST)
     total = 0
     groups = []
     for pi, (ops, fill) in enumerate(kept):
@@ -672,7 +745,6 @@ def main():
     for names, fill in groups:
         w("    Color(0xFF%s) to listOf(%s)," % (fill, ", ".join(names)))
     w(")")
-    use_gradient = not args.no_gradient and len(kept) >= 2
     if not use_gradient:
         # en modo solido no se usan Brush ni la animacion; limpiar imports
         unused = {
@@ -692,7 +764,7 @@ def main():
           .replace("__FUN__", args.fun)
           .replace("__DRAW_BLOCK__", SOLID_DRAW))
     else:
-        w(gradient_brush_kotlin(kept, vw, vh))
+        w(gradient_brush_kotlin(light_hex, dark_hex, start, end))
         w(KOTLIN_TAIL_ANIM.replace("__FUN__", args.fun))
 
     out = Path(args.output)
@@ -704,7 +776,6 @@ def main():
     )
 
     if args.emit_svg:
-        light_hex, dark_hex, start, end = gradient_params(kept, vw, vh)
         write_clean_svg(args.emit_svg, svg_cmds, vw, vh,
                         args.svg_size, args.svg_margin,
                         light_hex, dark_hex, start, end)

@@ -72,8 +72,8 @@ android {
         applicationId = "com.andyl.ignite"
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        versionCode = 3
-        versionName = "1.5.0"
+        versionCode = 4
+        versionName = "1.5.1"
     }
     packaging {
         resources {

@@ -12,6 +12,8 @@ Punto a punto, entre dispositivos de la misma red Wi-Fi.
 
 `Android` · `Desktop (JVM)` · `Kotlin Multiplatform` · `Compose Multiplatform`
 
+**Versión actual: `1.5.1`** · [Descargar última release](https://github.com/andygoeshard/ignite/releases/latest) · [Changelog](./CHANGELOG.md)
+
 </div>
 
 ---
@@ -32,12 +34,58 @@ Punto a punto, entre dispositivos de la misma red Wi-Fi.
 - ⏸️ **Cancelar y reanudar** — cortá un envío o una recepción en cualquier momento; si la app se cerró a mitad de transferencia, al volver te lo avisa y retoma donde quedó.
 - ♻️ **Anti-duplicados** — cada archivo tiene un ID estable (`SHA-256` de nombre+tamaño): reintentos y reconexiones no generan copias "(1)", "(2)".
 - 📊 **Progreso neón en tiempo real** — barra con degradado verde→cian por archivo y total del lote, bytes transferidos y porcentaje.
-- 🕓 **Historial persistente** — todos los envíos y recepciones quedan registrados con Room.
+- 🕓 **Historial persistente** — todos los envíos y recepciones quedan registrados en almacenamiento local JSON.
 - 🔔 **Notificaciones nativas** — progreso en vivo tanto en Android como en Desktop, con sonido para mensajes de texto.
 - 🎛️ **Accesibilidad** — respeta "reducir movimiento" del sistema (Android); listas con estados claros de carga/vacío/error y botón Reintentar.
 - 🌑 **Look cyberpunk** — verde neón sobre negro puro, tipografía mono, cards redondeadas y logo con vida propia. La identidad del producto, no un modo.
 
 > 🚀 "Ignite" nació para mover archivos grandes entre tus dispositivos sin subirlos a ningún lado.
+
+---
+
+## 📥 Descargas
+
+La última release se descarga desde [GitHub Releases](https://github.com/andygoeshard/ignite/releases/latest). Los artefactos se generan localmente y se adjuntan a la release en GitHub.
+
+| Plataforma | Archivos |
+|---|---|
+| Android | APK firmado (instalación directa) y AAB (Play Store) |
+| macOS (Apple Silicon) | `.dmg` instalable, `.zip` portable (`.app` con Java incluido) y uber jar |
+
+Los artefactos de esta release están en `release/`:
+
+- `release/android/Ignite-1.5.1-android-release.apk` y `.aab`
+- `release/macos-arm64/Ignite-1.5.1-macos-arm64.dmg`
+- `release/macos-arm64/Ignite-1.5.1-macos-arm64-portable.zip`
+- `release/macos-arm64/Ignite-macos-arm64-1.5.1-uber.jar`
+- `release/macos-arm64/LEEME.txt` y `SHA256SUMS.txt`
+
+> Para Windows/Linux hay que compilar el Desktop en cada sistema operativo con
+> `./gradlew :desktopApp:packageReleaseDistributionForCurrentOS`.
+
+### Compilar releases localmente
+
+```bash
+# Android firmado (requiere keystore.properties o variables IGNITE_*)
+./gradlew :androidApp:assembleRelease :androidApp:bundleRelease
+
+# Desktop macOS (DMG + .app + uber jar)
+./gradlew :desktopApp:packageReleaseDmg \
+          :desktopApp:createReleaseDistributable \
+          :desktopApp:packageReleaseUberJarForCurrentOS
+```
+
+### Subir una release a GitHub
+
+1. Crear un tag `v1.5.1` y pushearlo.
+2. En GitHub, crear la release para ese tag (ej. **Ignite v1.5.1**) y adjuntar los
+   archivos de `release/` listados arriba (`apk`, `aab`, `dmg`, `zip`, `jar`,
+   `LEEME.txt` y `SHA256SUMS.txt`).
+
+> Los builds de macOS son ad-hoc signed (no notarizados): el sistema puede pedir
+> confirmación la primera vez. Para distribución pública sin advertencias hace
+> falta Developer ID/notarización en macOS. Los builds de Windows no estarían
+> firmados con certificado de código.
 
 ---
 
@@ -49,7 +97,7 @@ Punto a punto, entre dispositivos de la misma red Wi-Fi.
 | 🎨 UI | Compose Multiplatform 1.11 |
 | 🌐 Red | Ktor 3.5 (servidor embebido + cliente HTTP) |
 | 📡 Descubrimiento | UDP broadcast (`48432`) + mDNS + escaneo de subred |
-| 💾 Persistencia | Room 2.8 (multiplatform) |
+| 💾 Persistencia | JSON local (historial, dispositivos y PIN) |
 | 💉 DI | Koin 4.2 |
 | 🧭 Navegación | Navigation 3 |
 | 📁 File picker | FileKit 0.15 |
@@ -70,7 +118,10 @@ Punto a punto, entre dispositivos de la misma red Wi-Fi.
 
 El logo es la llama diseñada en Inkscape, trazada a vectores y convertida 1:1 a Compose:
 
-- **Pipeline**: el SVG (`tools/logo.svg`) se procesa con `tools/svg_to_compose.py`, que genera `FlameTraceMark` — ignora el raster incrustado, descarta los fondos blancos del trazado y pinta toda la silueta con un único degradado continuo (lima `#B2EB63` → verde bosque), sin bandas ni grietas.
+- **Pipeline**: `tools/logo.svg` es un SVG vectorial limpio (un único trazado con degradado lima `#B2EB63` → verde bosque). `tools/svg_to_compose.py` lo procesa y genera `FlameTraceMark` más los SVG de iconos con `--emit-svg`:
+  - `python3 tools/svg_to_compose.py tools/logo.svg --emit-svg tools/logo_clean.svg`
+  - `python3 tools/svg_to_compose.py tools/logo.svg --emit-svg tools/logo_adaptive_fg.svg --svg-margin 0.2`
+  El trazado se limpió con Potrace desde el raster original: no tiene micro-grietas ni puntitos.
 - **Logo vivo**: respira anclada a la base, el brillo pulsa con la respiración y un barrido de luz recorre la llama cada ~3s. `FlameTraceMark(animate = false)` la congela.
 - **Preview**: `./gradlew :desktopApp:run -DmainClass=com.andyl.ignite.BrandPreviewKt` muestra el logo y las marcas alternativas a todos los tamaños.
 
@@ -127,7 +178,7 @@ com.andyl.ignite
 │   ├── FileReceiver.kt       # recepción con aprobación y progreso
 │   ├── PairingManager.kt     # PIN de emparejamiento (expect/actual)
 │   ├── TrustedDevices.kt     # PIN recordado por dispositivo
-│   └── TransferRepository.kt # historial (Room)
+│   └── TransferRepository.kt # historial (JSON local)
 ├── data/
 │   ├── network/
 │   │   ├── UdpDeviceDiscovery.kt      # broadcast UDP
@@ -137,7 +188,7 @@ com.andyl.ignite
 │   │   ├── KtorFileSender.kt          # reintentos, resume, uploadId
 │   │   ├── KtorFileReceiver.kt        # aprobación, TTLs, anti-dupes
 │   │   └── TlsConfig.kt               # upgrade path HTTPS
-│   ├── db/                   # Room: entity, dao, database (por plataforma)
+│   ├── db/                   # historial JSON por plataforma (JsonTransferDao)
 │   ├── notification/         # notificaciones nativas (expect/actual)
 │   ├── MotionSettings.kt     # "reducir movimiento" (#30)
 │   └── Platform.kt           # AppStorage / DeviceInfo (expect/actual)
@@ -170,7 +221,9 @@ y lógica del ViewModel (aprobaciones diferidas, olvidar dispositivo, reanudaci�
 
 Ver [`docs/playstore.md`](./docs/playstore.md) para la firma del AAB, la upload
 key, los assets de tienda y el checklist de Play Console. La política de
-privacidad base está en [`docs/privacy-policy.md`](./docs/privacy-policy.md).
+privacidad base está en [`docs/privacy-policy.md`](./docs/privacy-policy.md) y
+el texto listo para publicar (más respuestas para Play Console) está en
+[`docs/playstore-policies.md`](./docs/playstore-policies.md).
 
 ## 🗺️ Roadmap
 
@@ -180,12 +233,20 @@ privacidad base está en [`docs/privacy-policy.md`](./docs/privacy-policy.md).
 - [x] 📋 Clipboard sync entre dispositivos
 - [x] 🔒 SHA-256 visible en envíos y recepciones
 - [ ] 📱 Target iOS (mDNS/NSD + servidor nativo)
-- [ ] 🗃️ Room persistente en Desktop (driver nativo)
+- [x] 🗃️ Historial persistente multiplataforma (JSON local)
+- [ ] 🗃️ Migrar historial JSON a SQLite/Room con migraciones
 - [ ] ⚡ Delta sync (rsync-lite: solo bloques cambiados)
 - [ ] 🚀 Chunks paralelos + benchmark in-app
 - [ ] 🔐 TLS punto a punto con certificado self-signed + fingerprint pinning
 - [ ] 📷 Emparejar por QR (PIN + fingerprint)
 - [ ] 🌍 i18n (strings a recursos CMP)
+
+---
+
+## 📝 Changelog
+
+Los cambios de cada versión están en [`CHANGELOG.md`](./CHANGELOG.md). La versión
+actual es **1.5.1**.
 
 ---
 
