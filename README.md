@@ -1,6 +1,8 @@
 <div align="center">
 
-# 🔥 Ignite
+<img src="art/icons/png/ignite-icon-256.png" alt="Logo de Ignite" width="150">
+
+# Ignite
 
 **Transferencia rápida y directa de archivos en tu red local (LAN).**
 
