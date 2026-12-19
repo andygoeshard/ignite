@@ -12,7 +12,7 @@ Punto a punto, entre dispositivos de la misma red Wi-Fi.
 
 `Android` · `Desktop (JVM)` · `Kotlin Multiplatform` · `Compose Multiplatform`
 
-**Versión actual: `1.5.1`** · [Descargar última release](https://github.com/andygoeshard/ignite/releases/latest) · [Changelog](./CHANGELOG.md)
+**Versión actual: `1.5.1`** · [Web](https://ignite.mergea.com.ar/) · [Descargar última release](https://github.com/andygoeshard/ignite/releases/latest) · [Changelog](./CHANGELOG.md)
 
 </div>
 
@@ -45,7 +45,9 @@ Punto a punto, entre dispositivos de la misma red Wi-Fi.
 
 ## 📥 Descargas
 
-La última release se descarga desde [GitHub Releases](https://github.com/andygoeshard/ignite/releases/latest). Los artefactos se generan localmente y se adjuntan a la release en GitHub.
+Sitio oficial: [ignite.mergea.com.ar](https://ignite.mergea.com.ar/). La última
+release se descarga desde [GitHub Releases](https://github.com/andygoeshard/ignite/releases/latest).
+Los artefactos se generan localmente y se adjuntan a la release en GitHub.
 
 | Plataforma | Archivos |
 |---|---|
